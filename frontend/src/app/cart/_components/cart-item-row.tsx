@@ -9,8 +9,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { maxQuantityFor } from "@/lib/cart";
 import { formatBRL } from "@/lib/format";
 import { fromCents, lineTotalCents } from "@/lib/money";
-import { toast } from "@/lib/toast";
-import { useCartStore } from "@/store/cardStore";
+import { toast } from "@/store/toast";
+import { useCartStore } from "@/store/cartStore";
 import type { CartItem } from "@/types/product";
 
 export function CartItemRow({ item }: { item: CartItem }) {

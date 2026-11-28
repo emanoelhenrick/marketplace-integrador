@@ -27,7 +27,7 @@ export function ToggleUserModal({ user, isBusy, onClose, onConfirm }: ToggleUser
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay-strong backdrop-blur-xs p-4 animate-in fade-in duration-150"
     >
       <div className="w-full max-w-md rounded-lg border bg-background p-6 shadow-lg space-y-4">
         <div className="flex items-start gap-3">
@@ -36,7 +36,7 @@ export function ToggleUserModal({ user, isBusy, onClose, onConfirm }: ToggleUser
               <AlertTriangle className="h-5 w-5" />
             </div>
           ) : (
-            <div className="rounded-full bg-emerald-500/10 p-2 text-emerald-600 shrink-0">
+            <div className="rounded-full bg-success/10 p-2 text-success shrink-0">
               <CheckCircle2 className="h-5 w-5" />
             </div>
           )}
@@ -68,7 +68,7 @@ export function ToggleUserModal({ user, isBusy, onClose, onConfirm }: ToggleUser
             variant={isDeactivating ? "destructive" : "default"}
             onClick={onConfirm}
             disabled={isBusy}
-            className={!isDeactivating ? "bg-emerald-600 hover:bg-emerald-700 text-white" : ""}
+            className={!isDeactivating ? "bg-success hover:bg-success-strong text-success-contrast" : ""}
           >
             {isBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isDeactivating ? "Sim, desativar" : "Sim, ativar"}

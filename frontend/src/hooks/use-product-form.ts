@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { parseApiError } from "@/lib/api-error";
+import { parseApiError } from "@/services/errors";
 import { canEditProduct } from "@/lib/permissions";
-import { toast } from "@/lib/toast";
+import { stockOf } from "@/lib/catalog";
+import { toast } from "@/store/toast";
 import { EMPTY_PRODUCT_FORM, validateProductForm, type FieldErrors } from "@/lib/validation";
 import { productService } from "@/services/productService";
 import { useAsync } from "@/hooks/use-async";
@@ -17,7 +18,7 @@ const toFormValues = (p: Product): ProductFormValues => ({
   description: p.description,
   story: p.story ?? "",
   price: String(p.price).replace(".", ","),
-  stock: String(p.stock),
+  quantity: String(stockOf(p)),
   image: p.image,
   category: p.category,
   technique: p.technique ?? "",

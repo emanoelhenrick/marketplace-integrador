@@ -1,23 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { mapAuthError } from "@/lib/auth-error";
+import { buildUser } from "@/lib/session-user";
+import { setAuthToken } from "@/services/api";
+import { parseApiError } from "@/services/errors";
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/store/authStore";
 import type { LoginCredentials, User } from "@/types/user";
-
-function decodeJwtPayload(token: string): Partial<User> {
-  const base64Url = token.split(".")[1];
-  const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-  const jsonPayload = decodeURIComponent(
-    atob(base64)
-      .split("")
-      .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-      .join("")
-  );
-
-  return JSON.parse(jsonPayload);
-}
 
 export function useLogin() {
   const storeLogin = useAuthStore((state) => state.login);
@@ -29,17 +18,22 @@ export function useLogin() {
     setIsLoading(true);
     try {
       const { token } = await authService.login(credentials);
-      const payload = decodeJwtPayload(token);
+      if (!token) throw new Error("Resposta de login sem token.");
 
-      const user: User = {
-        ...payload,
-        id: String(payload.id ?? ""),
-        email: payload.email ?? credentials.email,
-        role: payload.role ?? "client",
-        active: payload.active ?? true,
-      } as User;
+      // O /auth/me e o perfil público precisam do token já configurado nas requisições.
+      setAuthToken(token);
+      let user: User;
+      try {
+        user = await authService.loadSession(token, credentials.email);
+      } catch (err) {
+        const { status } = parseApiError(err);
+        if (status === 401 || status === 403) throw err;
+        // Falha momentânea só no /auth/me: o login em si deu certo, segue com os dados do token.
+        user = buildUser(token, {}, credentials.email);
+      }
 
       if (user.active === false) {
+        setAuthToken(null);
         setError("Esta conta está desativada. Entre em contato com a administração.");
         return null;
       }
@@ -47,8 +41,8 @@ export function useLogin() {
       storeLogin(user, token);
       return user;
     } catch (err) {
-      console.error(err);
-      setError(mapAuthError(err).message);
+      setAuthToken(null);
+      setError(parseApiError(err, undefined, { 401: "E-mail ou senha inválidos." }).message);
       return null;
     } finally {
       setIsLoading(false);

@@ -4,17 +4,24 @@ import type { Product, ProductQuery } from "@/types/product";
 export const isPublished = (p: Product): boolean =>
   p.active !== false && (p.moderationStatus ?? "approved") === "approved";
 
-export const stockOf = (p: Pick<Product, "quantity">): number =>
-  Number.isFinite(p.quantity) ? Math.max(0, p.quantity) : 0;
+/** Estoque disponível: a API envia `quantity`; `stock` cobre dados já normalizados. */
+export const stockOf = (p: { quantity?: number; stock?: number }): number => {
+  const value = p.quantity ?? p.stock;
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, value)
+    : 0;
+};
 
 export const isPurchasable = (p: Product): boolean =>
   isPublished(p) && stockOf(p) > 0;
 
-export const isVisibleInCatalog = isPurchasable;
-
 function searchableText(p: Product): string {
+  const artisanName =
+     p.artisan ? p.artisan : "Acervo";
+
   return normalizeText(
     [
+      p.id,
       p.name,
       p.description,
       p.story,
@@ -22,7 +29,7 @@ function searchableText(p: Product): string {
       p.technique,
       p.region,
       p.location,
-      p.artisan?.name,
+      artisanName,
     ].join(" "),
   );
 }
@@ -34,7 +41,7 @@ export function filterCatalog(
   const terms = normalizeText(query.q).split(/\s+/).filter(Boolean);
 
   return products.filter((p) => {
-    if (!isVisibleInCatalog(p)) return false;
+    if (!isPublished(p)) return false;
     if (query.category && p.category !== query.category) return false;
     if (query.technique && p.technique !== query.technique) return false;
     if (query.region && p.region !== query.region) return false;

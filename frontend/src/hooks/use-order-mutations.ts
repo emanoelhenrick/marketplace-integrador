@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { parseApiError } from "@/lib/api-error";
+import { parseApiError } from "@/services/errors";
+import { formatOrderId } from "@/lib/format";
 import { ORDER_STATUS_LABEL } from "@/lib/order-status";
-import { toast } from "@/lib/toast";
+import { toast } from "@/store/toast";
 import { orderService } from "@/services/orderService";
 import type { Order, OrderStatus } from "@/types/order";
 
-/** Ações sobre um pedido (cancelar, avançar status, embalar) com estado de "ocupado" e toasts. */
+
 export function useOrderMutations(order: Order, onUpdated: (order: Order) => void) {
   const [busy, setBusy] = useState(false);
 
@@ -29,16 +30,17 @@ export function useOrderMutations(order: Order, onUpdated: (order: Order) => voi
     }
   };
 
-  return {
+  const changeStatus = (status: OrderStatus) =>
+    run(
+      () => orderService.updateStatus(order.id, status),
+      `Pedido ${formatOrderId(order.id)} atualizado`,
+      `Novo status: ${ORDER_STATUS_LABEL[status]}`,
+    );
+
+   return {
     busy,
-    cancel: () => run(() => orderService.cancel(order.id), `Pedido #${order.id} cancelado`),
-    changeStatus: (status: OrderStatus) =>
-      run(
-        () => orderService.updateStatus(order.id, status),
-        `Pedido #${order.id} atualizado`,
-        `Novo status: ${ORDER_STATUS_LABEL[status]}`,
-      ),
-    pack: () =>
-      run(() => orderService.markPacked(order.id), "Peças marcadas como embaladas", `Pedido #${order.id}`),
+    changeStatus,
+    prepare: () => changeStatus("processing"),
+    pack: () => changeStatus("shipped"),
   };
 }

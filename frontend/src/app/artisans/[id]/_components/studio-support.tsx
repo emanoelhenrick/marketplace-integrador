@@ -4,7 +4,7 @@
 import { HelpCircle, MessageCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { toast } from "@/lib/toast";
+import { toast } from "@/store/toast";
 
 export function StudioSupport() {
   return (

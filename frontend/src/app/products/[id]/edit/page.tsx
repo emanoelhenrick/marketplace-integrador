@@ -6,7 +6,7 @@ import { ShieldAlert } from "lucide-react";
 
 import { RoleGuard } from "@/components/auth/role-guard";
 import { PageLoading, PageMessage } from "@/components/common/page-state";
-import { ProductForm } from "@/components/products/product-form";
+import { ProductForm } from "@/app/products/_components/product-form";
 import { Button } from "@/components/ui/button";
 import { useProductForm } from "@/hooks/use-product-form";
 import { ACCESS, allowRoles } from "@/lib/permissions";
@@ -26,7 +26,6 @@ function EditProductForm({ id }: { id: string }) {
     );
   }
 
-  // Artesão tentando editar peça de outro: nada é exibido nem enviado.
   if (form.notOwner) {
     return (
       <PageMessage icon={ShieldAlert} title="Você só pode editar os seus próprios produtos">

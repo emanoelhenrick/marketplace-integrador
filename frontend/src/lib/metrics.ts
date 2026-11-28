@@ -1,6 +1,7 @@
 import { ARTISAN_SHARE } from "@/lib/constants";
 import { lineTotalCents, fromCents } from "@/lib/money";
 import { PAID_STATUSES } from "@/lib/order-status";
+import { itemBelongsTo } from "@/lib/permissions";
 import type { Order } from "@/types/order";
 import type { Product } from "@/types/product";
 
@@ -13,13 +14,11 @@ export interface SalesRow {
 export const byNewest = (a: Order, b: Order) =>
   new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
 
-const sameId = (a: unknown, b: unknown) => String(a) === String(b);
-
 export function aggregateSales(items: Order["items"], productById: Map<string, Product>, limit = 5): SalesRow[] {
   const sales = new Map<string, { name: string; qty: number; cents: number }>();
   items.forEach((item) => {
     const key = String(item.productId);
-    const current = sales.get(key) ?? { name: productById.get(key)?.name ?? `Produto #${key}`, qty: 0, cents: 0 };
+    const current = sales.get(key) ?? { name: productById.get(key)?.name ?? item.productName ?? `Produto #${key}`, qty: 0, cents: 0 };
     current.qty += item.quantity;
     current.cents += lineTotalCents(item.unitPrice, item.quantity);
     sales.set(key, current);
@@ -37,13 +36,12 @@ export function buildClientData(orders: Order[]) {
     myOrders,
     totalSpent: fromCents(active.reduce((sum, o) => sum + Math.round(o.totalAmount * 100), 0)),
     totalItems: active.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.quantity, 0), 0),
-    pendingCount: myOrders.filter((o) => o.status === "pending" || o.status === "paid").length,
+    pendingCount: myOrders.filter((o) => o.status === "pending" || o.status === "paid" || o.status === "processing").length,
   };
 }
 
-/** Itens de um artesão dentro de um pedido (nunca os de outro). */
 export const itemsOfArtisan = (order: Order, artisanId: number | string) =>
-  order.items.filter((item) => sameId(item.artisanId, artisanId));
+  order.items.filter((item) => itemBelongsTo(item, artisanId));
 
 export const subtotalOf = (items: Order["items"]) =>
   fromCents(items.reduce((sum, i) => sum + lineTotalCents(i.unitPrice, i.quantity), 0));
@@ -68,7 +66,6 @@ export function buildArtisanData(orders: Order[], myProducts: Product[], artisan
   };
 }
 
-/** Repasse = 85% das vendas já pagas, só com as peças do artesão. */
 export function computeRepasse(orders: Order[], artisanId: number | string): number {
   const cents = orders
     .filter((o) => PAID_STATUSES.includes(o.status))

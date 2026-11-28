@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 type SelectProps = React.ComponentProps<"select"> & { placeholder?: string };
 
@@ -8,7 +8,7 @@ function Select({ className, children, placeholder, ...props }: SelectProps) {
     <select
       data-slot="select"
       className={cn(
-        "h-8 w-full rounded-lg border border-input bg-card text-card-foreground px-2.5 py-4 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
+        "h-10 w-full rounded-lg border border-input bg-background text-foreground px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&>option]:bg-background [&>option]:text-foreground",
         className,
       )}
       {...props}

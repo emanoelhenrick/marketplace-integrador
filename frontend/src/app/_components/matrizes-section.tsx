@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { CardImage } from "@/components/cards/card-image";
+import { CardImage } from "@/app/_components/card-image";
 
 const MATRIZES = [
   {

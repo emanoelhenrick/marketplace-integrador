@@ -19,7 +19,30 @@ export interface LoginCredentials {
   password: string;
 }
 
+/** Resposta de /auth/login e /auth/register: o backend devolve apenas o JWT. */
 export interface AuthResponse {
-  user: User;
   token: string;
 }
+
+export interface RegisterAddress {
+  zipCode: string;
+  street: string;
+  number: string;
+  complement?: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+}
+
+export interface RegisterPayload {
+  name: string;
+  email: string;
+  cpf: string;
+  phone: string;
+  password: string;
+  role: Extract<UserRole, "client" | "artisan">;
+  address: RegisterAddress;
+}
+
+/** Endereço devolvido pela consulta de CEP. */
+export type CepAddress = Pick<RegisterAddress, "street" | "neighborhood" | "city" | "state">;

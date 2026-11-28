@@ -4,10 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 
-import { CartButton } from "@/components/navbar/cart-button";
-import { NavLinks } from "@/components/navbar/nav-links";
-import { ThemeToggle } from "@/components/navbar/theme-toggle";
-import { UserMenu } from "@/components/navbar/user-menu";
+import { CartButton } from "@/components/navbar/_components/cart-button";
+import { NavLinks } from "@/components/navbar/_components/nav-links";
+import { ThemeToggle } from "@/components/navbar/_components/theme-toggle";
+import { UserMenu } from "@/components/navbar/_components/user-menu";
 
 export default function NavBar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);

@@ -9,7 +9,7 @@ import type { Id } from "@/types/common";
 
 /** Detalhe da peça: dados, história, perfil público do artesão e peças relacionadas. */
 export function useProductDetail(id: Id) {
-  const { ready, user, role } = useSession();
+  const { user, role, isHydrated } = useSession();
 
   const productState = useAsync(() => productService.getById(id), [id, user?.id]);
   const product = productState.data;
@@ -36,9 +36,9 @@ export function useProductDetail(id: Id) {
   const hiddenFromViewer = !!product && !isPublished(product) && !isOwner && !isAdmin;
 
   return {
-    isLoading: productState.loading || !ready,
+    isLoading: !isHydrated || productState.loading,
     product: hiddenFromViewer ? null : product,
-    notFound: !productState.loading && (!product || hiddenFromViewer),
+    notFound: isHydrated && !productState.loading && (!product || hiddenFromViewer),
     isOwner,
     isUnpublished: !!product && !isPublished(product),
     isSoldOut: !!product && stockOf(product) <= 0,

@@ -1,51 +1,52 @@
+import type { Id } from "@/types/common";
+
+/** Rotas alinhadas ao Swagger do backend (http://localhost:3000/docs). */
 export const ENDPOINTS = {
-  auth: { login: "auth/login", register: "auth/register", me: "auth/me" },
+  auth: { login: "/auth/login", register: "/auth/register", me: "/auth/me" },
 
   products: {
     list: "/products",
-    byId: (id: number | string) => `/products/${id}`,
     mine: "/products/mine",
-    status: (id: number | string) => `/products/${id}/status`,
-    stock: (id: number | string) => `/products/${id}/stock`,
-    reviews: (id: number | string) => `/products/${id}/reviews`,
+    byId: (id: Id) => `/products/${id}`,
+    status: (id: Id) => `/products/${id}/status`,
+    stock: (id: Id) => `/products/${id}/stock`,
+    reviews: (id: Id) => `/products/${id}/reviews`,
+  },
+
+  reviews: {
+    byProduct: (id: Id) => `/reviews/product/${id}`,
+    create: "/reviews",
   },
 
   artisans: {
     list: "/artisans",
-    byId: (id: number | string) => `/artisans/${id}`,
-    myProfile: "/artisans/profile",
-    orders: "/artisans/orders",
-    myProducts: (id: number | string) => `/artisans/${id}/products`,
-    orderById: (id: number | string) => `/artisan/orders/${id}`,
-  },
-
-  orders: {
-    create: "/orders",
-    mine: "/orders/me",
-    artisan: "/artisan/orders",
-    byId: (id: number | string) => `/orders/${id}`,
-    cancel: (id: number | string) => `/orders/${id}/cancel`,
-    pack: (id: number | string) => `/orders/${id}/pack`,
-    status: (id: number | string) => `/orders/${id}/status`,
-  },
-
-  admin: {
-    metrics: "/admin/metrics",
-    orders: "/admin/orders",
-    users: "/users",
-    userActive: (id: number | string) => `/admin/users/${id}/active`,
-    products: "/admin/products",
-    productModeration: (id: number | string) =>
-      `/admin/products/${id}/moderation`,
-    artisans: "/admin/artisans",
-    artisanModeration: (id: number | string) =>
-      `/admin/artisans/${id}/moderation`,
+    byId: (id: Id) => `/artisans/${id}`,
+    products: (id: Id) => `/artisans/${id}/products`,
   },
 
   users: {
-    userById: (id: number | string) => `/users/${id}/`,
+    list: "/users",
+    publicProfile: (id: Id) => `/users/${id}/profile`,
+    myProfile: "/users/me/profile",
+    status: (id: Id) => `/users/${id}/status`,
   },
 
-  recommendations: "/recommendations",
-  events: "/events",
+  cart: {
+    root: "/cart",
+    items: "/cart/items",
+    item: (productId: Id) => `/cart/items/${productId}`,
+  },
+
+  orders: {
+    finalize: "/purchases/finalize",
+    mine: "/orders",
+    byId: (id: Id) => `/orders/${id}`,
+    artisan: "/artisan/orders",
+    artisanById: (id: Id) => `/artisan/orders/${id}`,
+    artisanStatus: (id: Id) => `/artisan/orders/${id}/status`,
+  },
+
+  admin: {
+    dashboard: "/admin/dashboard",
+  },
 } as const;

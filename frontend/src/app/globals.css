@@ -46,6 +46,34 @@
   --color-gold: var(--gold);
   --color-brand-soft: var(--brand-soft);
   --color-cru: var(--cru);
+
+  /* Estados / feedback */
+  --color-star: var(--star);
+  --color-overlay: var(--overlay);
+  --color-overlay-strong: var(--overlay-strong);
+  --color-switch-thumb: var(--switch-thumb);
+  --color-success: var(--success);
+  --color-success-strong: var(--success-strong);
+  --color-success-soft: var(--success-soft);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-border: var(--success-border);
+  --color-success-contrast: var(--success-contrast);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-border: var(--warning-border);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-border: var(--info-border);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-border: var(--danger-border);
+  --color-alert: var(--alert);
+  --color-alert-soft: var(--alert-soft);
+  --color-alert-foreground: var(--alert-foreground);
+  --color-alert-border: var(--alert-border);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -55,12 +83,20 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* ==========================================================================
+   1) PALETA BASE — valores brutos. Única camada onde cores literais existem.
+   ========================================================================== */
 :root {
   --font-sans: "DM Sans", sans-serif;
   --font-heading: "Fraunces", serif;
 
+  /* Neutros absolutos */
+  --branco: #ffffff;
+  --preto: #000000;
+  --marfim: #fffaf3;
+
+  /* Identidade (terra pernambucana) */
   --barro: #b5532f;
-  --barro-claro: #b5532f1a;
   --urucum: #8e2f1e;
   --sol: #e0a62e;
   --mangue: #2e4a3f;
@@ -68,33 +104,99 @@
   --carvao: #2a211d;
   --mare: #4e7c86;
 
+  /* Variações para o tema claro */
+  --telha: #a84c2a; /* primary */
+  --terracota: #a24a29; /* brand (contraste AA em texto) */
+  --ocre: #7a5510; /* gold (contraste AA em texto) */
+  --areia: #eadfd0; /* secondary / muted / accent / sidebar-accent */
+  --linho: #e2d7cc; /* borda / input */
+  --cacau: #665750; /* texto atenuado */
+
+  /* Variações para o tema escuro */
+  --noite: #1c1513; /* fundo */
+  --noite-card: #261d19; /* card / sidebar */
+  --noite-popover: #2d231e;
+  --noite-secondary: #382d28;
+  --noite-muted: #33292a;
+  --noite-accent: #3a2e28;
+  --noite-borda: #4a3b32;
+  --noite-input: #5a483d;
+  --argila: #d4714a;
+  --argila-clara: #e8906a;
+  --argila-suave: #f0a583;
+  --coral: #f0866f;
+  --bruma: #b6aba0;
+  --menta: #9fd0b8;
+  --mare-clara: #7fb2bd;
+}
+
+/* ==========================================================================
+   2) TOKENS SEMÂNTICOS — tema claro. Componentes só usam estes.
+   ========================================================================== */
+:root {
+  color-scheme: light;
+
   --background: var(--cru);
   --foreground: var(--carvao);
-  --card: #ffffff;
+  --card: var(--branco);
   --card-foreground: var(--carvao);
-  --popover: #ffffff;
+  --popover: var(--branco);
   --popover-foreground: var(--carvao);
-  --primary: #a84c2a;
-  --primary-foreground: #fffaf3;
-  --secondary: #eadfd0;
+  --primary: var(--telha);
+  --primary-foreground: var(--marfim);
+  --secondary: var(--areia);
   --secondary-foreground: var(--carvao);
-  --muted: #eadfd0;
-  --muted-foreground: #665750;
-  --accent: #eadfd0;
+  --muted: var(--areia);
+  --muted-foreground: var(--cacau);
+  --accent: var(--areia);
   --accent-foreground: var(--carvao);
   --destructive: var(--urucum);
-  --border: #e2d7cc;
-  --input: #e2d7cc;
+  --border: var(--linho);
+  --input: var(--linho);
   --ring: var(--barro);
   --radius: 0.625rem;
 
-  /* Tokens semânticos (texto/realce) com contraste AA nos dois temas */
-  --brand: #a24a29;
+  /* Marca / realce (texto com contraste AA) */
+  --brand: var(--terracota);
   --brand-strong: var(--urucum);
-  --brand-soft: #b5532f1a;
+  --brand-soft: color-mix(in srgb, var(--barro) 10%, transparent);
+  --barro-claro: color-mix(in srgb, var(--barro) 10%, transparent);
   --forest: var(--mangue);
-  --gold: #7a5510;
-  color-scheme: light;
+  --gold: var(--ocre);
+
+  /* Superfícies utilitárias */
+  --overlay: color-mix(in srgb, var(--preto) 50%, transparent);
+  --overlay-strong: color-mix(in srgb, var(--preto) 60%, transparent);
+  --switch-thumb: var(--branco);
+  --star: var(--color-amber-500);
+
+  /* Feedback: sucesso / aviso / info / perigo / alerta */
+  --success: var(--color-emerald-600);
+  --success-strong: var(--color-emerald-700);
+  --success-soft: var(--color-emerald-100);
+  --success-foreground: var(--color-emerald-900);
+  --success-border: var(--color-emerald-300);
+  --success-contrast: var(--branco);
+
+  --warning: var(--color-amber-500);
+  --warning-soft: var(--color-amber-100);
+  --warning-foreground: var(--color-amber-900);
+  --warning-border: var(--color-amber-300);
+
+  --info: var(--color-sky-500);
+  --info-soft: var(--color-sky-100);
+  --info-foreground: var(--color-sky-900);
+  --info-border: var(--color-sky-300);
+
+  --danger: var(--color-red-500);
+  --danger-soft: var(--color-red-100);
+  --danger-foreground: var(--color-red-900);
+  --danger-border: var(--color-red-300);
+
+  --alert: var(--color-orange-500);
+  --alert-soft: var(--color-orange-100);
+  --alert-foreground: var(--color-orange-900);
+  --alert-border: var(--color-orange-300);
 
   --chart-1: var(--barro);
   --chart-2: var(--urucum);
@@ -106,55 +208,78 @@
   --sidebar-foreground: var(--carvao);
   --sidebar-primary: var(--barro);
   --sidebar-primary-foreground: var(--cru);
-  --sidebar-accent: #eadfd0;
+  --sidebar-accent: var(--areia);
   --sidebar-accent-foreground: var(--carvao);
-  --sidebar-border: #e2d7cc;
+  --sidebar-border: var(--linho);
   --sidebar-ring: var(--barro);
 }
 
+/* ==========================================================================
+   3) TOKENS SEMÂNTICOS — tema escuro
+   ========================================================================== */
 .dark {
   color-scheme: dark;
 
-  --background: #1c1513;
-  --foreground: #f6efe4;
-  --card: #261d19;
-  --card-foreground: #f6efe4;
-  --popover: #2d231e;
-  --popover-foreground: #f6efe4;
-  --primary: #d4714a;
-  --primary-foreground: #1c1513;
-  --secondary: #382d28;
-  --secondary-foreground: #f6efe4;
-  --muted: #33292a;
-  --muted-foreground: #b6aba0;
-  --accent: #3a2e28;
-  --accent-foreground: #f6efe4;
-  --destructive: #f0866f;
-  --border: #4a3b32;
-  --input: #5a483d;
-  --ring: #e8906a;
+  --background: var(--noite);
+  --foreground: var(--cru);
+  --card: var(--noite-card);
+  --card-foreground: var(--cru);
+  --popover: var(--noite-popover);
+  --popover-foreground: var(--cru);
+  --primary: var(--argila);
+  --primary-foreground: var(--noite);
+  --secondary: var(--noite-secondary);
+  --secondary-foreground: var(--cru);
+  --muted: var(--noite-muted);
+  --muted-foreground: var(--bruma);
+  --accent: var(--noite-accent);
+  --accent-foreground: var(--cru);
+  --destructive: var(--coral);
+  --border: var(--noite-borda);
+  --input: var(--noite-input);
+  --ring: var(--argila-clara);
 
-  --brand: #e8906a;
-  --brand-strong: #f0a583;
-  --brand-soft: #d4714a26;
-  --forest: #9fd0b8;
-  --gold: #e0a62e;
-  --barro-claro: #d4714a26;
+  --brand: var(--argila-clara);
+  --brand-strong: var(--argila-suave);
+  --brand-soft: color-mix(in srgb, var(--argila) 15%, transparent);
+  --barro-claro: color-mix(in srgb, var(--argila) 15%, transparent);
+  --forest: var(--menta);
+  --gold: var(--sol);
 
-  --chart-1: #e8906a;
-  --chart-2: #f0a583;
-  --chart-3: #e0a62e;
-  --chart-4: #9fd0b8;
-  --chart-5: #7fb2bd;
+  --success-soft: color-mix(in srgb, var(--color-emerald-500) 15%, transparent);
+  --success-foreground: var(--color-emerald-300);
+  --success-border: color-mix(in srgb, var(--color-emerald-500) 40%, transparent);
 
-  --sidebar: #261d19;
-  --sidebar-foreground: #f6efe4;
-  --sidebar-primary: #d4714a;
-  --sidebar-primary-foreground: #1c1513;
-  --sidebar-accent: #3a2e28;
-  --sidebar-accent-foreground: #f6efe4;
-  --sidebar-border: #4a3b32;
-  --sidebar-ring: #e8906a;
+  --warning-soft: color-mix(in srgb, var(--color-amber-500) 15%, transparent);
+  --warning-foreground: var(--color-amber-300);
+  --warning-border: color-mix(in srgb, var(--color-amber-500) 40%, transparent);
+
+  --info-soft: color-mix(in srgb, var(--color-sky-500) 15%, transparent);
+  --info-foreground: var(--color-sky-300);
+  --info-border: color-mix(in srgb, var(--color-sky-500) 40%, transparent);
+
+  --danger-soft: color-mix(in srgb, var(--color-red-500) 15%, transparent);
+  --danger-foreground: var(--color-red-300);
+  --danger-border: color-mix(in srgb, var(--color-red-500) 40%, transparent);
+
+  --alert-soft: color-mix(in srgb, var(--color-orange-500) 15%, transparent);
+  --alert-foreground: var(--color-orange-300);
+  --alert-border: color-mix(in srgb, var(--color-orange-500) 40%, transparent);
+
+  --chart-1: var(--argila-clara);
+  --chart-2: var(--argila-suave);
+  --chart-3: var(--sol);
+  --chart-4: var(--menta);
+  --chart-5: var(--mare-clara);
+
+  --sidebar: var(--noite-card);
+  --sidebar-foreground: var(--cru);
+  --sidebar-primary: var(--argila);
+  --sidebar-primary-foreground: var(--noite);
+  --sidebar-accent: var(--noite-accent);
+  --sidebar-accent-foreground: var(--cru);
+  --sidebar-border: var(--noite-borda);
+  --sidebar-ring: var(--argila-clara);
 }
 
 @layer base {

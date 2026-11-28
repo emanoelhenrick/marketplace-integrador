@@ -200,7 +200,7 @@ export default function MatrizesPage() {
                       <div className="bg-brand-soft border rounded-lg p-3 sm:p-4 text-center">
                         <p className="text-lg sm:text-2xl font-bold text-foreground flex items-center justify-center gap-1">
                           {matriz.avgStars ? matriz.avgStars.toFixed(1) : "—"}
-                          <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 fill-amber-500" />
+                          <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-star fill-star" />
                         </p>
                         <p className="text-[10px] sm:text-xs text-muted-foreground font-medium">
                           Avaliação média
@@ -282,7 +282,7 @@ export default function MatrizesPage() {
                                 }).format(product.price)}
                               </span>
                               <span className="flex items-center gap-0.5 text-[10px] sm:text-xs text-muted-foreground">
-                                <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
+                                <Star className="w-3 h-3 text-star fill-star" />
                                 {product.stars}
                               </span>
                             </div>

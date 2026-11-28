@@ -2,17 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { isStockConflict, parseApiError } from "@/lib/api-error";
+import { isStockConflict, parseApiError } from "@/services/errors";
 import { cartTotals, findStockIssues, type StockIssue } from "@/lib/cart";
-import { toast } from "@/lib/toast";
-import { formatPhone, formatZipCode } from "@/lib/text";
+import { toast } from "@/store/toast";
+import { LAST_ORDER_KEY } from "@/lib/constants";
+import { formatOrderId } from "@/lib/format";
+import { formatPhone, formatZipCode, onlyDigits } from "@/lib/text";
 import { EMPTY_ADDRESS, normalizeAddress, validateAddress, type FieldErrors } from "@/lib/validation";
 import { orderService } from "@/services/orderService";
 import { productService } from "@/services/productService";
+import { useCepLookup } from "@/hooks/use-cep-lookup";
 import { useSession } from "@/hooks/use-session";
-import { useCartStore } from "@/store/cardStore";
+import { useCartStore } from "@/store/cartStore";
 import type { CartItem, Product } from "@/types/product";
 import type { PaymentMethod, ShippingAddress } from "@/types/order";
+import { useCartHydrated } from "./use-cart-hydrated";
 
 const STOCK_POLL_MS = 15_000;
 
@@ -35,6 +39,7 @@ function issuesFromConflict(items: CartItem[], stockItems: { productId: number |
 export function useCheckout() {
   const router = useRouter();
   const { user } = useSession();
+  const hydrated = useCartHydrated();
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
   const syncWithCatalog = useCartStore((s) => s.syncWithCatalog);
@@ -60,7 +65,28 @@ export function useCheckout() {
 
   const totals = useMemo(() => cartTotals(items), [items]);
 
-  /** Consulta o estoque atual e atualiza os bloqueios. Falha de rede não bloqueia, mas o servidor revalida. */
+  // Com os 8 dígitos do CEP, completa logradouro/bairro/cidade/UF sem sobrescrever o que já foi digitado.
+  const { lookup } = useCepLookup();
+  const zipDigits = onlyDigits(address.zipCode);
+  useEffect(() => {
+    if (zipDigits.length !== 8) return;
+    let cancelled = false;
+    void lookup(zipDigits).then((found) => {
+      if (!found || cancelled) return;
+      setAddress((prev) => ({
+        ...prev,
+        street: prev.street || found.street,
+        neighborhood: prev.neighborhood || found.neighborhood,
+        city: prev.city || found.city,
+        state: prev.state || found.state,
+      }));
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zipDigits]);
+
   const refreshStock = useCallback(async (): Promise<StockIssue[]> => {
     const current = itemsRef.current;
     if (current.length === 0) {
@@ -78,7 +104,6 @@ export function useCheckout() {
     }
   }, []);
 
-  // Bloqueio imediato: confere ao abrir, a cada 15 s e quando a aba volta ao foco.
   useEffect(() => {
     void refreshStock();
     const interval = setInterval(() => void refreshStock(), STOCK_POLL_MS);
@@ -125,12 +150,12 @@ export function useCheckout() {
     try {
       const found = await refreshStock();
       if (found.length > 0) {
-        setError("Alguns itens ficaram indisponíveis. Ajuste o carrinho para continuar.");
+        setError("Estoque insuficiente: alguns itens ficaram indisponíveis. Ajuste o carrinho para continuar.");
         return;
       }
 
       idempotencyKeyRef.current ??= crypto.randomUUID();
-      const order = await orderService.create(
+      const order = await orderService.finalize(
         {
           items: itemsRef.current.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
           shippingAddress: normalizeAddress(address),
@@ -140,21 +165,26 @@ export function useCheckout() {
       );
 
       idempotencyKeyRef.current = null;
+      try {
+        sessionStorage.setItem(LAST_ORDER_KEY, String(order.id));
+      } catch {
+        // storage indisponível: a tela de confirmação também aceita o id na URL
+      }
       clearCart();
-      toast.success(`Pedido #${order.id} realizado!`, { description: "Acompanhe o status em Meus pedidos." });
-      router.replace(`/order/${order.id}?novo=1`);
+      toast.success("Pedido gerado com sucesso!", {
+        description: `${formatOrderId(order.id)} · Nenhuma cobrança real foi feita.`,
+      });
+      router.replace(`/purchases-finalize/${order.id}?novo=1`);
     } catch (err) {
       const info = parseApiError(err, "Não foi possível registrar o pedido. Tente novamente.");
 
-      // Só mantém a chave em falha de rede (retry seguro); nos demais casos o próximo envio é um novo pedido.
       if (info.code !== "NETWORK_ERROR") idempotencyKeyRef.current = null;
 
       if (isStockConflict(info)) {
-        // Outra compra levou o estoque durante o checkout.
         const conflict = info.stockItems ? issuesFromConflict(itemsRef.current, info.stockItems) : [];
         setIssues(conflict);
         if (conflict.length === 0) await refreshStock();
-        setError("O estoque mudou enquanto você finalizava. Nenhum pedido foi criado.");
+        setError("Estoque insuficiente. O estoque mudou enquanto você finalizava e nenhum pedido foi criado.");
         toast.error("Estoque insuficiente", { description: "Ajuste o carrinho e tente novamente." });
       } else if (info.fieldErrors) {
         setErrors(info.fieldErrors as FieldErrors<ShippingAddress>);
@@ -171,6 +201,7 @@ export function useCheckout() {
 
   return {
     user,
+    hydrated,
     items,
     totals,
     address,

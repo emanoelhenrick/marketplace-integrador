@@ -3,15 +3,14 @@ import axios from "axios";
 let accessToken: string | null = null;
 let onUnauthorized: (() => void) | null = null;
 
+/** Header interno para chamadas anônimas: o interceptor o remove e não envia o token. */
 export const SKIP_AUTH_HEADER = "X-Skip-Auth";
 
 export function setAuthToken(token: string | null): void {
   accessToken = token;
 }
 
-export function getAuthToken(): string | null {
-  return accessToken;
-}
+export const hasAuthToken = (): boolean => accessToken !== null;
 
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler;
@@ -37,7 +36,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (axios.isAxiosError(error) && error.response?.status === 401 && accessToken) {
-      setAuthToken(null);
+      accessToken = null;
       onUnauthorized?.();
     }
     return Promise.reject(error);

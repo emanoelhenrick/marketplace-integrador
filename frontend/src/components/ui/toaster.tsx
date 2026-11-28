@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { CheckCircle2, Info, X, XCircle } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { useToastStore, type ToastItem } from "@/store/toastStore";
 

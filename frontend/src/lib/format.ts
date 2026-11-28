@@ -22,3 +22,11 @@ export function formatDateTime(iso: string): string {
     minute: "2-digit",
   }).format(new Date(iso));
 }
+
+/** Id de pedido para exibição: 8891 -> "#PED-8891". */
+export function formatOrderId(id: number | string): string {
+  const raw = String(id).replace(/^#/, "");
+  if (/^PED-/i.test(raw)) return `#${raw.toUpperCase()}`;
+  if (/^\d+$/.test(raw)) return `#PED-${raw.padStart(4, "0")}`;
+  return `#PED-${raw.slice(0, 8).toUpperCase()}`;
+}

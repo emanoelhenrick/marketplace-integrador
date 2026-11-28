@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { parseApiError } from "@/lib/api-error";
-import { toast } from "@/lib/toast";
+import { parseApiError } from "@/services/errors";
+import { toast } from "@/store/toast";
 import { averageRating, reviewEligibility } from "@/lib/reviews";
 import { validateReview, type FieldErrors } from "@/lib/validation";
 import { orderService } from "@/services/orderService";
@@ -10,35 +10,21 @@ import { reviewService } from "@/services/reviewService";
 import { useAsync } from "@/hooks/use-async";
 import { useSession } from "@/hooks/use-session";
 import type { Id } from "@/types/common";
-import type { Order } from "@/types/order";
 import type { Review, ReviewInput } from "@/types/review";
 
-/** Garante a extração segura de arrays mesmo que a API retorne objetos envelopados. */
-function normalizeArray<T>(payload: unknown, nestedKey?: string): T[] {
-  if (Array.isArray(payload)) return payload;
-  if (payload && typeof payload === "object") {
-    const record = payload as Record<string, unknown>;
-    if (nestedKey && Array.isArray(record[nestedKey])) return record[nestedKey] as T[];
-    if (Array.isArray(record.data)) return record.data as T[];
-    if (Array.isArray(record.items)) return record.items as T[];
-  }
-  return [];
-}
-
-/** Gerencia avaliações do produto e valida elegibilidade (apenas compradores com pedido pago, 1x por peça). */
 export function useProductReviews(productId: Id) {
-  const { ready, isAuthenticated, isClient, user } = useSession();
+  const { isAuthenticated, isClient, user } = useSession();
+  const userId = user?.id;
 
   const reviewsState = useAsync(
     () => reviewService.listByProduct(productId),
-    [productId, user?.id],
-    ready,
+    [productId, userId],
   );
 
   const ordersState = useAsync(
     () => orderService.listMine(),
-    [user?.id],
-    ready && isClient,
+    [userId],
+    isClient,
   );
 
   const [errors, setErrors] = useState<FieldErrors<ReviewInput>>({});
@@ -46,12 +32,18 @@ export function useProductReviews(productId: Id) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const reviews = useMemo(
-    () => normalizeArray<Review>(reviewsState.data, "reviews"),
-    [reviewsState.data],
+    () =>
+      (Array.isArray(reviewsState.data) ? reviewsState.data : []).map((r) => ({
+        ...r,
+        mine:
+          userId != null &&
+          r.authorId != null &&
+          String(r.authorId) === String(userId),
+      })),
+    [reviewsState.data, userId],
   );
-
   const orders = useMemo(
-    () => normalizeArray<Order>(ordersState.data, "orders"),
+    () => (Array.isArray(ordersState.data) ? ordersState.data : []),
     [ordersState.data],
   );
 
@@ -85,19 +77,26 @@ export function useProductReviews(productId: Id) {
       setIsSubmitting(true);
       try {
         const created = await reviewService.create(productId, validation.value);
-        const optimisticReview: Review = { ...created, mine: true };
+        const optimisticReview: Review = {
+          ...created,
+          authorId: userId,
+          mine: true,
+        };
 
-        reviewsState.mutate((current) => {
-          const currentList = normalizeArray<Review>(current, "reviews");
-          return [optimisticReview, ...currentList];
-        });
+        reviewsState.mutate((current) => [
+          optimisticReview,
+          ...(current ?? []),
+        ]);
 
         toast.success("Avaliação registrada", {
           description: "Obrigado por compartilhar sua experiência com a peça!",
         });
         return true;
       } catch (err) {
-        const info = parseApiError(err, "Não foi possível registrar a avaliação.");
+        const info = parseApiError(
+          err,
+          "Não foi possível registrar a avaliação.",
+        );
         setSubmitError(
           info.status === 403
             ? "Apenas clientes que concluíram a compra desta peça podem avaliá-la."
@@ -108,14 +107,16 @@ export function useProductReviews(productId: Id) {
         setIsSubmitting(false);
       }
     },
-    [eligibility.canReview, isSubmitting, productId, reviewsState],
+    [eligibility.canReview, isSubmitting, productId, reviewsState, userId],
   );
 
   return {
     reviews,
     average,
     isLoading: reviewsState.loading,
-    loadError: reviewsState.error ? "Não foi possível carregar as avaliações." : null,
+    loadError: reviewsState.error
+      ? `Não foi possível carregar as avaliações${reviewsState.error.status ? ` (${reviewsState.error.status})` : ""}: ${reviewsState.error.message}`
+      : null,
     eligibility,
     errors,
     submitError,

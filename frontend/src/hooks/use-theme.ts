@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { THEME_STORAGE_KEY } from "@/lib/constants";
 
-const THEME_STORAGE_KEY = "manoa-theme";
 const THEME_EVENT = "manoa-theme-change";
 
 function subscribe(callback: () => void) {
@@ -14,13 +14,8 @@ function subscribe(callback: () => void) {
   };
 }
 
-function getSnapshot() {
-  return document.documentElement.classList.contains("dark");
-}
-
-function getServerSnapshot() {
-  return false;
-}
+const getSnapshot = () => document.documentElement.classList.contains("dark");
+const getServerSnapshot = () => false;
 
 export function useTheme() {
   const isDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
@@ -28,7 +23,10 @@ export function useTheme() {
   const toggleTheme = useCallback(() => {
     const next = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", next);
-    window.localStorage.setItem(THEME_STORAGE_KEY, next ? "dark" : "light");
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next ? "dark" : "light");
+    } catch {
+    }
     window.dispatchEvent(new Event(THEME_EVENT));
   }, []);
 

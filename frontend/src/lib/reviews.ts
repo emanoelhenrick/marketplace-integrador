@@ -3,10 +3,11 @@ import type { Id } from "@/types/common";
 import type { Order } from "@/types/order";
 import type { Review } from "@/types/review";
 
-/** Compra efetiva = pedido pago (ou além) que contém o produto. Pendente/cancelado não conta. */
+const REVIEWABLE_STATUSES: readonly string[] = [...PAID_STATUSES, "processing"];
+
 export function hasPurchased(orders: Order[], productId: Id): boolean {
   return orders.some(
-    (o) => PAID_STATUSES.includes(o.status) && o.items.some((i) => String(i.productId) === String(productId)),
+    (o) => REVIEWABLE_STATUSES.includes(o.status) && o.items.some((i) => String(i.productId) === String(productId)),
   );
 }
 

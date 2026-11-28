@@ -6,13 +6,13 @@ import Link from "next/link";
 import { ArrowLeft, EyeOff, ShieldCheck, Truck } from "lucide-react";
 
 import { PageLoading, PageMessage } from "@/components/common/page-state";
-import { ArtisanAbout } from "@/components/products/artisan-about";
-import { ProductInfo } from "@/components/products/product-info";
-import { ProductPurchasePanel } from "@/components/products/product-purchase-panel";
-import { ProductStory } from "@/components/products/product-story";
-import { RelatedProducts } from "@/components/products/related-products";
-import { RecommendationsSection } from "@/components/recommendations/recommendations-section";
-import { ProductReviews } from "@/components/reviews/product-reviews";
+import { ArtisanAbout } from "@/app/products/[id]/_components/artisan-about";
+import { ProductInfo } from "@/app/products/[id]/_components/product-info";
+import { ProductPurchasePanel } from "@/app/products/[id]/_components/product-purchase-panel";
+import { ProductStory } from "@/app/products/[id]/_components/product-story";
+import { RelatedProducts } from "@/app/products/[id]/_components/related-products";
+import { RecommendationsSection } from "@/app/products/[id]/_components/recommendations-section";
+import { ProductReviews } from "@/app/products/[id]/_components/product-reviews";
 import { Button } from "@/components/ui/button";
 import { useProductDetail } from "@/hooks/use-product-detail";
 

@@ -10,20 +10,20 @@ type RegionStyle = {
 
 const REGION_STYLES: Record<string, RegionStyle> = {
   Agreste: {
-    badge: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/40",
-    dot: "bg-amber-500",
+    badge: "bg-warning-soft text-warning-foreground border-warning-border",
+    dot: "bg-warning",
   },
   Metropolitana: {
-    badge: "bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/40",
-    dot: "bg-sky-500",
+    badge: "bg-info-soft text-info-foreground border-info-border",
+    dot: "bg-info",
   },
   "Zona da Mata": {
-    badge: "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/40",
-    dot: "bg-emerald-500",
+    badge: "bg-success-soft text-success-foreground border-success-border",
+    dot: "bg-success",
   },
   Sertão: {
-    badge: "bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/40",
-    dot: "bg-orange-500",
+    badge: "bg-alert-soft text-alert-foreground border-alert-border",
+    dot: "bg-alert",
   },
 };
 

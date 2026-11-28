@@ -3,7 +3,8 @@ import "./globals.css";
 import NavBar from "@/components/navbar/navbar";
 import { ThemeScript } from "@/components/theme/theme-script";
 import { Toaster } from "@/components/ui/toaster";
-import { CartHydrator } from "@/app/cart/_components/cart-hydrator";
+import { CartHydrator } from "@/components/cart/cart-hydrator";
+import { AuthHydrator } from "@/components/auth/auth-hydrator";
 
 export const metadata: Metadata = {
   title: "Manoa",
@@ -24,6 +25,7 @@ export default function RootLayout({
         <NavBar />
         <div className="flex-1 py-6 sm:py-10">{children}</div>
         <Toaster />
+        <AuthHydrator />
         <CartHydrator />
       </body>
     </html>

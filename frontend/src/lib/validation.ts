@@ -4,7 +4,7 @@ import { onlyDigits } from "@/lib/text";
 import type { ArtisanProfileInput } from "@/types/artisan";
 import type { ProductFormValues, ProductInput } from "@/types/product";
 import type { ReviewInput } from "@/types/review";
-import type { ShippingAddress } from "@/types/order";
+import type { ShippingAddress, ShippingAddressInput } from "@/types/order";
 
 export type FieldErrors<T> = Partial<Record<keyof T, string>>;
 export type Validation<TValue, TForm> =
@@ -17,30 +17,34 @@ const REQUIRED = "Campo obrigatório.";
 
 export function validateAddress(a: ShippingAddress): FieldErrors<ShippingAddress> {
   const errors: FieldErrors<ShippingAddress> = {};
-  if (a.recipientName.trim().length < 3) errors.recipientName = "Informe o nome completo de quem vai receber.";
-  const phone = onlyDigits(a.phone);
-  if (phone.length < 10 || phone.length > 11) errors.phone = "Telefone inválido. Use DDD + número.";
   if (onlyDigits(a.zipCode).length !== 8) errors.zipCode = "CEP inválido. Use 8 dígitos.";
   if (!a.street.trim()) errors.street = REQUIRED;
   if (!a.number.trim()) errors.number = "Informe o número ou S/N.";
-  if (!a.neighborhood.trim()) errors.neighborhood = REQUIRED;
-  if (!a.city.trim()) errors.city = REQUIRED;
-  if (!(BR_STATES as readonly string[]).includes(a.state.trim().toUpperCase())) errors.state = "Selecione o estado.";
+
+  // Opcionais: só são validados quando preenchidos.
+  const phone = onlyDigits(a.phone);
+  if (phone && (phone.length < 10 || phone.length > 11)) errors.phone = "Telefone inválido. Use DDD + número.";
+  const state = a.state.trim().toUpperCase();
+  if (state && !(BR_STATES as readonly string[]).includes(state)) errors.state = "Selecione um estado válido.";
   return errors;
 }
 
-/** Remove máscaras e espaços antes de enviar. */
-export function normalizeAddress(a: ShippingAddress): ShippingAddress {
+/** Remove máscaras e espaços e omite o que ficou em branco antes de enviar. */
+export function normalizeAddress(a: ShippingAddress): ShippingAddressInput {
+  const text = (value: string | undefined) => value?.trim() || undefined;
+  const optional = {
+    recipientName: text(a.recipientName),
+    phone: onlyDigits(a.phone) || undefined,
+    complement: text(a.complement),
+    neighborhood: text(a.neighborhood),
+    city: text(a.city),
+    state: text(a.state)?.toUpperCase(),
+  };
   return {
-    recipientName: a.recipientName.trim(),
-    phone: onlyDigits(a.phone),
     zipCode: onlyDigits(a.zipCode),
     street: a.street.trim(),
     number: a.number.trim(),
-    complement: a.complement?.trim() || undefined,
-    neighborhood: a.neighborhood.trim(),
-    city: a.city.trim(),
-    state: a.state.trim().toUpperCase(),
+    ...Object.fromEntries(Object.entries(optional).filter(([, v]) => v !== undefined)),
   };
 }
 
@@ -76,7 +80,7 @@ export const EMPTY_PRODUCT_FORM: ProductFormValues = {
   description: "",
   story: "",
   price: "",
-  stock: "1",
+  quantity: "1",
   image: "",
   category: "",
   technique: "",
@@ -99,7 +103,6 @@ export function validateProductForm(form: ProductFormValues): Validation<Product
   if (!form.name.trim()) errors.name = REQUIRED;
   else if (form.name.trim().length > 120) errors.name = "Máximo de 120 caracteres.";
   if (!form.description.trim()) errors.description = REQUIRED;
-  if (!form.story.trim()) errors.story = "Conte a história da peça.";
   if (!form.category) errors.category = "Selecione a categoria.";
   if (!form.technique) errors.technique = "Selecione a técnica.";
   if (!form.region) errors.region = "Selecione a região.";
@@ -108,8 +111,8 @@ export function validateProductForm(form: ProductFormValues): Validation<Product
   if (price === null) errors.price = "Preço inválido. Use números, com até 2 casas decimais.";
   else if (price <= 0) errors.price = "O preço deve ser maior que zero.";
 
-  const stock = parseStock(form.stock);
-  if (!stock.ok) errors.stock = stock.error;
+  const stock = parseStock(form.quantity);
+  if (!stock.ok) errors.quantity = stock.error;
 
   if (!form.image.trim()) errors.image = REQUIRED;
   else if (!isHttpUrl(form.image.trim())) errors.image = "Informe uma URL válida (http ou https).";
@@ -124,7 +127,7 @@ export function validateProductForm(form: ProductFormValues): Validation<Product
       description: form.description.trim(),
       story: form.story.trim(),
       price,
-      stock: stock.value,
+      quantity: stock.value,
       image: form.image.trim(),
       category: form.category,
       technique: form.technique,

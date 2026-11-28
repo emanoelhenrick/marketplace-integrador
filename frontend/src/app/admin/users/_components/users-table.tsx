@@ -53,7 +53,7 @@ export function UsersTable({ users, busyId, canToggle, onToggle }: UsersTablePro
                 <div className="flex items-center gap-2.5">
                   <span
                     className={`text-xs font-medium ${
-                      isActive ? "text-emerald-600" : "text-muted-foreground"
+                      isActive ? "text-success" : "text-muted-foreground"
                     }`}
                   >
                     {isActive ? "Ativo" : "Inativo"}
@@ -106,7 +106,7 @@ export function UsersTable({ users, busyId, canToggle, onToggle }: UsersTablePro
                       />
                       <span
                         className={`text-xs font-medium ${
-                          isActive ? "text-emerald-600" : "text-muted-foreground"
+                          isActive ? "text-success" : "text-muted-foreground"
                         }`}
                       >
                         {isActive ? "Ativo" : "Inativo"}

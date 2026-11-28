@@ -1,7 +1,7 @@
 "use client";
 
 import { RoleGuard } from "@/components/auth/role-guard";
-import { ProductForm } from "@/components/products/product-form";
+import { ProductForm } from "@/app/products/_components/product-form";
 import { useProductForm } from "@/hooks/use-product-form";
 import { ACCESS, allowRoles } from "@/lib/permissions";
 

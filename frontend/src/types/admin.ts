@@ -1,20 +1,32 @@
-import type { Id, ModerationStatus } from "./common";
 import type { OrderStatus } from "./order";
 import type { User } from "./user";
 
+export interface AdminTopProduct {
+  productId: number;
+  name: string;
+  category: string;
+  image: string;
+  artisan: string;
+  quantitySold: number;
+}
+
+export interface AdminStatusCount {
+  status: OrderStatus;
+  count: number;
+}
+
 export interface AdminMetrics {
-  revenue: number;
-  ordersTotal: number;
-  ordersByStatus: Partial<Record<OrderStatus, number>>;
-  activeUsers: number;
-  activeArtisans: number;
-  activeProducts: number;
-  topProducts: { productId: Id; name: string; qty: number; revenue: number }[];
+  period: {
+    startDate: string | null;
+    endDate: string | null;
+  };
+  kpis: {
+    simulatedSales: number;
+    ordersCount: number;
+    activeArtisans: number;
+  };
+  topProducts: AdminTopProduct[];
+  statusCounts: AdminStatusCount[];
 }
 
 export type AdminUser = User & { active: boolean };
-
-export interface ModerationDecision {
-  status: Exclude<ModerationStatus, "pending">;
-  reason?: string;
-}

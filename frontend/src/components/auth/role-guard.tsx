@@ -28,10 +28,11 @@ export function RoleGuard({
   forbiddenDescription = "Seu perfil não possui permissão para ver este conteúdo.",
   children,
 }: RoleGuardProps) {
-  const { ready, role } = useSession();
+  const { role, isHydrated } = useSession();
   const pathname = usePathname();
 
-  if (!ready) return <PageLoading />;
+  // Sessão ainda sendo restaurada do token salvo: não dá para decidir entre login e conteúdo.
+  if (!isHydrated) return <PageLoading label="Verificando sua sessão..." />;
 
   if (!role) {
     return (

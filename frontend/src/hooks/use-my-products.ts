@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { parseApiError } from "@/lib/api-error";
-import { toast } from "@/lib/toast";
+import { parseApiError } from "@/services/errors";
+import { toast } from "@/store/toast";
 import { parseStock } from "@/lib/validation";
 import { productService } from "@/services/productService";
 import { useAsync } from "@/hooks/use-async";

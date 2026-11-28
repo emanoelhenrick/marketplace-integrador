@@ -3,16 +3,16 @@
 import { useRouter } from "next/navigation";
 
 import { RoleGuard } from "@/components/auth/role-guard";
-import { AccountInfoGrid } from "@/components/profile/account-info-grid";
-import { ArtisanOverviewCard } from "@/components/profile/artisan-overview-card";
-import { ArtisanProfileForm } from "@/components/profile/artisan-profile-form";
-import { MyProducts } from "@/components/profile/my-products";
-import { ProfileHeader } from "@/components/profile/profile-header";
+import { AccountInfoGrid } from "@/app/profile/_components/account-info-grid";
+import { ArtisanOverviewCard } from "@/app/profile/_components/artisan-overview-card";
+import { ArtisanProfileForm } from "@/app/profile/_components/artisan-profile-form";
+import { MyProducts } from "@/app/profile/_components/my-products";
+import { ProfileHeader } from "@/app/profile/_components/profile-header";
 import { useMyProducts } from "@/hooks/use-my-products";
 import { useMyProfile } from "@/hooks/use-my-profile";
 import { useSession } from "@/hooks/use-session";
 import { ACCESS, allowRoles } from "@/lib/permissions";
-import { toast } from "@/lib/toast";
+import { toast } from "@/store/toast";
 import { useAuthStore } from "@/store/authStore";
 
 function ProfileContent() {

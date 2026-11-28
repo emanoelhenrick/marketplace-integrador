@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { parseApiError } from "@/lib/api-error";
-import { toast } from "@/lib/toast";
+import { parseApiError } from "@/services/errors";
+import { toast } from "@/store/toast";
 import { validateArtisanProfile, type ArtisanProfileFormValues, type FieldErrors } from "@/lib/validation";
 import { artisansService } from "@/services/artisansService";
 import type { Artisan } from "@/types/artisan";
@@ -20,7 +20,7 @@ const toValues = (a: Artisan): ArtisanProfileFormValues => ({
   materials: (a.materials ?? []).join(", "),
 });
 
-/** Edição da própria biografia e dos dados culturais. A rota é /artisan/profile (sem id): só dá para editar o próprio perfil. */
+/** Edição da própria biografia e dos dados culturais. A rota é PATCH /users/me/profile (sem id): só dá para editar o próprio perfil. */
 export function useArtisanProfileForm(artisan: Artisan, onSaved: (artisan: Artisan) => void) {
   const [values, setValues] = useState<ArtisanProfileFormValues>(() => toValues(artisan));
   const [errors, setErrors] = useState<FieldErrors<ArtisanProfileFormValues>>({});

@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { maxQuantityFor } from "@/lib/cart";
-import { toast } from "@/lib/toast";
-import { useCartStore } from "@/store/cardStore";
+import { toast } from "@/store/toast";
+import { useCartStore } from "@/store/cartStore";
 import type { Product } from "@/types/product";
 
 /** Adiciona ao carrinho respeitando estoque e explica ao usuário quando algo é recusado. */

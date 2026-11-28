@@ -40,11 +40,16 @@ export const BR_STATES = [
   "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
 ] as const;
 
+/** Checkout simulado: uma única opção, sem cobrança real e sem coletar dados de cartão. */
 export const PAYMENT_METHODS: { value: PaymentMethod; label: string; hint: string }[] = [
-  { value: "pix", label: "Pix", hint: "Aprovação imediata (simulada)" },
-  { value: "credit_card", label: "Cartão de crédito", hint: "Pagamento simulado, nenhum dado de cartão é coletado" },
-  { value: "boleto", label: "Boleto", hint: "Compensação simulada" },
+  { value: "pix", label: "Simulação de PIX / Cartão", hint: "Aprovação imediata (simulada). Nenhuma cobrança real é feita." },
 ];
+
+/** Último pedido gerado neste navegador: alimenta a tela /purchases-finalize. */
+export const LAST_ORDER_KEY = "manoa:last-order";
+
+export const THEME_STORAGE_KEY = "manoa-theme";
+export const THEME_CART_KEY = "manoa-cart";
 
 export const ARTISAN_SHARE = 0.85;
 

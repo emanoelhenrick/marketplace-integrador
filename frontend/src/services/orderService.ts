@@ -1,57 +1,79 @@
 import { api } from "./api";
 import { ENDPOINTS } from "./endpoints";
-import type { Id } from "@/types/common";
-import type { CreateOrderPayload, Order, OrderStatus } from "@/types/order";
+import { unwrapList, unwrapOne } from "./unwrap";
+import { ARTISAN_SETTABLE_STATUSES, normalizeOrderStatus } from "@/lib/order-status";import type { Id } from "@/types/common";
+import type { CreateOrderPayload, Order, OrderItem, OrderStatus } from "@/types/order";
+
+type Raw = Record<string, unknown>;
+
+const num = (value: unknown, fallback = 0): number => {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+};
+
+function normalizeItem(raw: Raw): OrderItem {
+  const product = (raw.product ?? {}) as Raw;
+  const artisan = (raw.artisan ?? product.artisan ?? {}) as Raw;
+  return {
+    productId: (raw.productId ?? product.id) as Id,
+    artisanId: (raw.artisanId ?? product.artisanId ?? artisan.id) as Id | undefined,
+    productName: typeof raw.productName === "string" ? raw.productName : (product.name as string | undefined),
+    quantity: num(raw.quantity, 1),
+    unitPrice: num(raw.unitPrice ?? raw.price ?? product.price),
+    packed: typeof raw.packed === "boolean" ? raw.packed : undefined,
+  };
+}
+
+function normalizeOrder(raw: Raw): Order {
+  const items = unwrapList<Raw>(raw.items).map(normalizeItem);
+  const customer = (raw.customer ?? raw.user ?? raw.buyer ?? {}) as Raw;
+  const computedTotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+
+  return {
+    ...(raw as unknown as Order),
+    id: (raw.id ?? raw.orderId ?? raw.code) as Id,
+    userId: (raw.userId ?? raw.buyerId ?? customer.id) as Id,
+    customerName: String(raw.customerName ?? customer.name ?? ""),
+    customerEmail: String(raw.customerEmail ?? customer.email ?? ""),
+    status: normalizeOrderStatus(raw.status),
+    totalAmount: num(raw.totalAmount ?? raw.total, computedTotal),
+    createdAt: String(raw.createdAt ?? raw.created_at ?? new Date().toISOString()),
+    items,
+  };
+}
+
+const toOrder = (data: unknown): Order => normalizeOrder(unwrapOne<Raw>(data, "order"));
+const toOrders = (data: unknown): Order[] => unwrapList<Raw>(data, ["orders"]).map(normalizeOrder);
 
 export const orderService = {
-  /** Pedidos do cliente logado. O servidor filtra pelo token, nunca por um userId enviado. */
   async listMine(): Promise<Order[]> {
-    const { data } = await api.get<Order[]>(ENDPOINTS.orders.mine);
-    return data;
+    const { data } = await api.get<unknown>(ENDPOINTS.orders.mine);
+    return toOrders(data);
   },
 
-  /** Pedidos que contêm peças do artesão logado. */
   async listForArtisan(): Promise<Order[]> {
-    const { data } = await api.get<Order[]>(ENDPOINTS.orders.artisan);
-    return data;
+    const { data } = await api.get<unknown>(ENDPOINTS.orders.artisan);
+    return toOrders(data);
   },
 
-  /** Todos os pedidos (somente administrador). */
-  async listAll(): Promise<Order[]> {
-    const { data } = await api.get<Order[]>(ENDPOINTS.admin.orders);
-    return data;
+  async getById(id: Id, asArtisan = false): Promise<Order> {
+    const url = asArtisan ? ENDPOINTS.orders.artisanById(id) : ENDPOINTS.orders.byId(id);
+    const { data } = await api.get<unknown>(url);
+    return toOrder(data);
   },
 
-  /** 403/404 quando o pedido não pertence a quem pergunta. */
-  async getById(id: Id): Promise<Order> {
-    const { data } = await api.get<Order>(ENDPOINTS.orders.byId(id));
-    return data;
-  },
-
-  /**
-   * Cria o pedido. A baixa de estoque é atômica no servidor; 409 indica estoque
-   * insuficiente. A Idempotency-Key evita pedido duplicado em duplo clique/retry.
-   */
-  async create(payload: CreateOrderPayload, idempotencyKey: string): Promise<Order> {
-    const { data } = await api.post<Order>(ENDPOINTS.orders.create, payload, {
+  async finalize(payload: CreateOrderPayload, idempotencyKey: string): Promise<Order> {
+    const { data } = await api.post<unknown>(ENDPOINTS.orders.finalize, payload, {
       headers: { "Idempotency-Key": idempotencyKey },
     });
-    return data;
+    return toOrder(data);
   },
 
-  async cancel(id: Id): Promise<Order> {
-    const { data } = await api.patch<Order>(ENDPOINTS.orders.cancel(id));
-    return data;
-  },
-
-  /** Artesão confirma a embalagem das peças dele; o servidor decide se o pedido passa a "enviado". */
-  async markPacked(id: Id): Promise<Order> {
-    const { data } = await api.patch<Order>(ENDPOINTS.orders.pack(id));
-    return data;
-  },
-
-  async updateStatus(id: Id, status: OrderStatus): Promise<Order> {
-    const { data } = await api.patch<Order>(ENDPOINTS.orders.status(id), { status });
-    return data;
+    async updateStatus(id: Id, status: OrderStatus): Promise<Order> {
+    if (!ARTISAN_SETTABLE_STATUSES.includes(status)) {
+      throw new Error(`Status "${status}" não pode ser definido pelo artesão.`);
+    }
+    const { data } = await api.patch<unknown>(ENDPOINTS.orders.artisanStatus(id), { status });
+    return toOrder(data);
   },
 };

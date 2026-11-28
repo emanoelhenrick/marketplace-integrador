@@ -1,11 +1,10 @@
-import { Product } from "@/types/product";
 import { api } from "./api";
 import { ENDPOINTS } from "./endpoints";
 import type { Artisan, ArtisanProfileInput } from "@/types/artisan";
 import type { Id } from "@/types/common";
+import type { Product } from "@/types/product";
 
 export const artisansService = {
-  /** Perfis públicos aprovados. Sem e-mail, telefone ou senha. */
   async list(): Promise<Artisan[]> {
     const { data } = await api.get<Artisan[]>(ENDPOINTS.artisans.list);
     return data;
@@ -16,14 +15,31 @@ export const artisansService = {
     return data;
   },
 
-  /** Atualiza a biografia e os dados culturais do artesão logado. */
-  async updateMyProfile(input: ArtisanProfileInput): Promise<Artisan> {
-    const { data } = await api.put<Artisan>(ENDPOINTS.artisans.myProfile, input);
+  /** Perfil público (GET /users/{id}/profile). */
+  async getPublicProfile(id: Id): Promise<Artisan> {
+    const { data } = await api.get<Artisan>(ENDPOINTS.users.publicProfile(id));
     return data;
   },
 
-  async getMyProducts(id: Id): Promise<Product[]> {
-    const { data } = await api.get<Product[]>(ENDPOINTS.artisans.myProducts(id));
+  /** PATCH /users/me/profile: sem id na rota, só dá para editar o próprio perfil. */
+  async updateMyProfile(input: ArtisanProfileInput): Promise<Artisan> {
+    const { data } = await api.patch<Artisan>(ENDPOINTS.users.myProfile, input);
     return data;
   },
+
+  async listProducts(id: Id): Promise<Product[]> {
+  type ApiProduct = Product & { quantity?: number };
+
+  const { data } = await api.get<ApiProduct[] | { products?: ApiProduct[] }>(
+    ENDPOINTS.artisans.products(id),
+  );
+
+  const list = Array.isArray(data) ? data : (data?.products ?? []);
+
+  return list.map((p) => ({
+    ...p,
+    stock: Number(p.stock ?? p.quantity ?? 0),
+    artisanId: p.artisanId ?? id,
+  }));
+},
 };

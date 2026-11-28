@@ -8,11 +8,13 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   admin: "Administração",
 };
 
-export type Role = UserRole | null; // null = visitante
+export type Role = UserRole | null; 
 
 const same = (a: unknown, b: unknown) => String(a) === String(b);
 
-/** Perfis permitidos por área. Usado pelos RoleGuard e pelo menu. */
+export const itemBelongsTo = (item: { artisanId?: number | string }, artisanId: number | string): boolean =>
+  item.artisanId === undefined || item.artisanId === null || item.artisanId === "" || same(item.artisanId, artisanId);
+
 export const ACCESS = {
   anyUser: ["client", "artisan", "admin"],
   client: ["client"],
@@ -22,16 +24,11 @@ export const ACCESS = {
 
 export const allowRoles = (list: readonly UserRole[]): UserRole[] => [...list];
 
-/** Visitantes e clientes compram; artesãos e administradores não. */
 export const canPurchase = (role: Role) => role === null || role === "client";
 
-export const canManageProducts = (role: Role) => role === "artisan";
+export const canEditProduct = (user: User | null, product: Pick<Product, "artisan">) =>
+  !!user && user.role === "artisan" && same(user.id, product.artisan);
 
-/** Só o dono edita/desativa a peça (o admin modera em outra tela). */
-export const canEditProduct = (user: User | null, product: Pick<Product, "artisanId">) =>
-  !!user && user.role === "artisan" && same(user.id, product.artisanId);
-
-/** Dono do ateliê ou administrador enxerga a gestão (vendas, repasse, pedidos). */
 export function canManageArtisan(user: User | null, artisanId: number | string) {
   if (!user) return false;
   return user.role === "admin" || (user.role === "artisan" && same(user.id, artisanId));
@@ -40,14 +37,18 @@ export function canManageArtisan(user: User | null, artisanId: number | string) 
 export function canViewOrder(user: User | null, order: Order) {
   if (!user) return false;
   if (user.role === "admin") return true;
-  if (user.role === "client") return same(order.userId, user.id);
-  return order.items.some((item) => same(item.artisanId, user.id));
+
+  if (user.role === "client") {
+    return order.userId == null || same(order.userId, user.id);
+  }
+
+  if (!order.items?.length) return true;
+  return order.items.some((item) => itemBelongsTo(item, user.id));
 }
 
-/** Para artesãos, o pedido é filtrado para mostrar só as peças deles. */
 export function visibleOrderItems(user: User | null, order: Order) {
   if (user?.role === "artisan") {
-    return order.items.filter((item) => same(item.artisanId, user.id));
+    return order.items.filter((item) => itemBelongsTo(item, user.id));
   }
   return order.items;
 }
@@ -74,17 +75,17 @@ export function getNavLinks(role: Role): NavItem[] {
     { href: "/poles", label: "Polos Criativos" },
   ];
 
-  if (role === "client") return [...common, { href: "/dashboard", label: "Meus pedidos" }];
+  if (role === "client") return [...common, { href: "/orders", label: "Meus pedidos" }];
   if (role === "artisan")
     return [
       ...common,
-      { href: "/dashboard", label: "Minhas vendas" },
+      { href: "/orders", label: "Minhas vendas" },
       { href: "/products/new", label: "Adicionar produto" },
     ];
   if (role === "admin")
     return [
       ...common,
-      { href: "/dashboard", label: "Painel" },
+      { href: "/orders", label: "Painel" },
       { href: "/admin/users", label: "Usuários" },
     ];
   return common;

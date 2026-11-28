@@ -55,7 +55,7 @@ export function StudioStats({ repasse, productCount, shippedCount, avgStars, quo
       <div className={cardClass}>
         <div className={headClass}>
           <span>Avaliação Cultural</span>
-          <Star className="w-4 h-4 text-amber-500 fill-amber-500" aria-hidden />
+          <Star className="w-4 h-4 text-star fill-star" aria-hidden />
         </div>
         <div className={valueClass}>{productCount ? avgStars.toFixed(1) : "—"}</div>
         {quote && <p className={`${noteClass} italic`}>&ldquo;{quote}&rdquo;</p>}

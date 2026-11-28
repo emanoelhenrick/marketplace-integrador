@@ -4,8 +4,10 @@ import { artisansService } from "@/services/artisansService";
 import { useAsync } from "@/hooks/use-async";
 import type { Artisan } from "@/types/artisan";
 
-/** Só perfis aprovados na curadoria aparecem publicamente. */
-const approved = (list: Artisan[]) => list.filter((a) => (a.moderationStatus ?? "approved") === "approved");
+const approved = (list: unknown): Artisan[] =>
+  Array.isArray(list)
+    ? list.filter((a) => (a.moderationStatus ?? "approved") === "approved")
+    : [];
 
 export function useArtisans(limit?: number) {
   const { data, error, loading, reload } = useAsync(() => artisansService.list(), []);

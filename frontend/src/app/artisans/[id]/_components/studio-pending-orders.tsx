@@ -1,6 +1,6 @@
 "use client";
 
-import { PendingOrderCard } from "@/app/artisans/_components/pending-order-card";
+import { PendingOrderCard } from "@/app/artisans/[id]/_components/pending-order-card";
 import type { Order } from "@/types/order";
 import type { Product } from "@/types/product";
 

@@ -26,38 +26,19 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PageLoading } from "@/components/common/page-state";
+import { useCepLookup } from "@/hooks/use-cep-lookup";
 import { useRegister } from "@/hooks/use-register";
 import { useSession } from "@/hooks/use-session";
 import { getHomeRoute, safeRedirect } from "@/lib/permissions";
-import { toast } from "@/lib/toast";
-
-// Máscaras simples para campos brasileiros
-const formatCPF = (value: string) =>
-  value
-    .replace(/\D/g, "")
-    .slice(0, 11)
-    .replace(/(\d{3})(\d)/, "$1.$2")
-    .replace(/(\d{3})(\d)/, "$1.$2")
-    .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-
-const formatPhone = (value: string) =>
-  value
-    .replace(/\D/g, "")
-    .slice(0, 11)
-    .replace(/^(\d{2})(\d)/g, "($1) $2")
-    .replace(/(\d)(\d{4})$/, "$1-$2");
-
-const formatCEP = (value: string) =>
-  value
-    .replace(/\D/g, "")
-    .slice(0, 8)
-    .replace(/(\d{5})(\d)/, "$1-$2");
+import { formatCpf, formatPhone, formatZipCode } from "@/lib/text";
+import { toast } from "@/store/toast";
 
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { register, error, isLoading } = useRegister();
-  const { ready, isAuthenticated, role: sessionRole } = useSession();
+  const { lookup: lookupCep, isFetching: isFetchingCep } = useCepLookup();
+  const { isAuthenticated, isHydrated, role: sessionRole } = useSession();
 
   const redirectParam = searchParams.get("redirect");
   const loginHref = redirectParam
@@ -86,39 +67,26 @@ function RegisterForm() {
   const [neighborhood, setNeighborhood] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("PE");
-  const [isFetchingCep, setIsFetchingCep] = useState(false);
 
   const [localError, setLocalError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (ready && isAuthenticated && !isLoading) {
+    if (isAuthenticated && !isLoading) {
       router.replace(safeRedirect(redirectParam, getHomeRoute(sessionRole)));
     }
-  }, [ready, isAuthenticated, isLoading, sessionRole, redirectParam, router]);
+  }, [isAuthenticated, isLoading, sessionRole, redirectParam, router]);
 
   // Busca automática de endereço pelo CEP
   const handleCepChange = async (rawValue: string) => {
-    const formatted = formatCEP(rawValue);
+    const formatted = formatZipCode(rawValue);
     setZipCode(formatted);
 
-    const digits = formatted.replace(/\D/g, "");
-    if (digits.length !== 8) return;
-
-    setIsFetchingCep(true);
-    try {
-      const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
-      const data = await res.json();
-      if (!data.erro) {
-        setStreet(data.logradouro || "");
-        setNeighborhood(data.bairro || "");
-        setCity(data.localidade || "");
-        setState(data.uf || "PE");
-      }
-    } catch {
-      // Falha silenciosa: usuário pode preencher manualmente
-    } finally {
-      setIsFetchingCep(false);
-    }
+    const address = await lookupCep(formatted);
+    if (!address) return;
+    setStreet(address.street);
+    setNeighborhood(address.neighborhood);
+    setCity(address.city);
+    setState(address.state || "PE");
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -172,7 +140,7 @@ function RegisterForm() {
     router.push(safeRedirect(redirectParam, getHomeRoute(user.role)));
   };
 
-  if (!ready || isAuthenticated) return <PageLoading />;
+  if (!isHydrated || isAuthenticated) return <PageLoading />;
 
   const activeError = localError || error;
 
@@ -268,7 +236,7 @@ function RegisterForm() {
                     inputMode="numeric"
                     required
                     value={cpf}
-                    onChange={(e) => setCpf(formatCPF(e.target.value))}
+                    onChange={(e) => setCpf(formatCpf(e.target.value))}
                     placeholder="000.000.000-00"
                     disabled={isLoading}
                   />

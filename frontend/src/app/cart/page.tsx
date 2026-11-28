@@ -7,24 +7,24 @@ import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CartEmpty } from "@/app/cart/_components/cart-empty";
 import { CartItemRow } from "@/app/cart/_components/cart-item-row";
-import { CartSummary } from "@/app/cart/_components/cart-summary";
+import { CartSummary } from "@/components/cart/cart-summary";
 import { PageLoading, PageMessage } from "@/components/common/page-state";
 import { useSession } from "@/hooks/use-session";
 import { cartTotals } from "@/lib/cart";
 import { getHomeRoute } from "@/lib/permissions";
-import { toast } from "@/lib/toast";
-import { useCartStore } from "@/store/cardStore";
+import { toast } from "@/store/toast";
+import { useCartStore } from "@/store/cartStore";
+import { useCartHydrated } from "@/hooks/use-cart-hydrated";
 
 export default function CartPage() {
   const router = useRouter();
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
   const addItem = useCartStore((s) => s.addItem);
-  const { ready, role, canPurchase, isAuthenticated } = useSession();
+  const hydrated = useCartHydrated();
+  const { role, canPurchase, isAuthenticated } = useSession();
 
   const { totalItems, total } = cartTotals(items);
-
-  if (!ready) return <PageLoading />;
 
   if (!canPurchase) {
     return (
@@ -49,10 +49,10 @@ export default function CartPage() {
       toast.info("Entre na sua conta para finalizar a compra", {
         description: "Seu carrinho será mantido.",
       });
-      router.push("/login?redirect=/orders");
+      router.push("/login?redirect=/checkout");
       return;
     }
-    router.push("/orders");
+    router.push("/checkout");
   };
 
   const handleClear = () => {
@@ -81,7 +81,9 @@ export default function CartPage() {
         </h1>
       </div>
 
-      {items.length === 0 ? (
+      {!hydrated ? (
+        <PageLoading label="Carregando carrinho..." />
+      ) : items.length === 0 ? (
         <CartEmpty />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-start">
@@ -98,7 +100,7 @@ export default function CartPage() {
                 size="lg"
                 onClick={handleCheckout}
               >
-                {isAuthenticated ? "Finalizar Compra" : "Entrar para finalizar"}
+                {isAuthenticated ? "Avançar para o Checkout" : "Entrar para finalizar"}
               </Button>
               <Button
                 variant="ghost"

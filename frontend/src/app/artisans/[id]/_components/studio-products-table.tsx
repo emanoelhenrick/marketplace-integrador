@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Pencil, Power } from "lucide-react";
 
-import { StockEditor } from "@/app/artisans/_components/stock-editor";
+import { StockEditor } from "@/app/artisans/[id]/_components/stock-editor";
 import { ARTISAN_SHARE } from "@/lib/constants";
 import { stockOf } from "@/lib/catalog";
 import { formatBRL } from "@/lib/format";
@@ -21,7 +21,7 @@ interface StudioProductsTableProps {
 
 function visibilityOf(p: Product): { label: string; tone: string } {
   if (p.active === false) return { label: "Desativada", tone: "bg-muted text-muted-foreground border-border" };
-  if ((p.moderationStatus ?? "approved") === "pending") return { label: "Em curadoria", tone: "bg-amber-100 text-amber-900 border-amber-300" };
+  if ((p.moderationStatus ?? "approved") === "pending") return { label: "Em curadoria", tone: "bg-warning-soft text-warning-foreground border-warning-border" };
   if ((p.moderationStatus ?? "approved") === "rejected") return { label: "Reprovada", tone: "bg-destructive/10 text-destructive border-destructive/40" };
   if (stockOf(p) <= 0) return { label: "Sem estoque", tone: "bg-destructive/10 text-destructive border-destructive/40" };
   return { label: "Visível", tone: "bg-forest/15 text-forest border-forest/40" };

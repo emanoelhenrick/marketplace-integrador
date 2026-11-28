@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { Loader2, type LucideIcon } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 export function PageLoading({ label = "Carregando..." }: { label?: string }) {
   return (
     <div
       role="status"
-      className="flex flex-col items-center justify-center gap-3 py-24 text-sm text-muted-foreground"
+      className="flex flex-col items-center justify-center gap-3 py-24 text-sm text-muted-foreground bg-transparent"
     >
       <Loader2 className="w-8 h-8 text-brand animate-spin" aria-hidden />
       <span>{label}</span>

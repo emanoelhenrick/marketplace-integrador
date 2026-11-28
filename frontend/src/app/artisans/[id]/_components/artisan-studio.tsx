@@ -31,7 +31,7 @@ export function ArtisanStudio({ artisan, products: publicProducts, initialOrders
 
   const { repasse, shippedCount, pendingPack } = useMemo(() => {
     const shippedCount = orders.filter((o) => o.status === "shipped").length;
-    const pendingPack = orders.filter((o) => o.status === "paid" && itemsOfArtisan(o, artisanId).some((i) => !i.packed));
+    const pendingPack = orders.filter((o) => (o.status === "paid" || o.status === "processing") && itemsOfArtisan(o, artisanId).some((i) => !i.packed));
     return { repasse: computeRepasse(orders, artisanId), shippedCount, pendingPack };
   }, [orders, artisanId]);
 

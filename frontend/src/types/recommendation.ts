@@ -11,7 +11,7 @@ export type TrackedEventType = "impression" | "click";
 
 /**
  * Evento de interação. Campos fechados de propósito: nada de id, nome, e-mail
- * ou token do usuário. `sessionId` é um UUID aleatório por aba, sem vínculo
+ * ou token do usuário. `sessionId` é um UUID aleatório por carregamento da página, sem vínculo
  * com a conta.
  */
 export interface TrackedEvent {

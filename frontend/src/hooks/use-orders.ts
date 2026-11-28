@@ -11,13 +11,10 @@ import type { Order } from "@/types/order";
 
 export type OrderAccess = "loading" | "ok" | "not_found" | "forbidden";
 
-/**
- * Pedido individual. O servidor responde 403/404 para pedido de outro usuário e
- * aqui ainda repetimos a checagem de posse, para nunca renderizar dados alheios.
- */
+
 export function useOrderDetail(id: Id) {
   const { user } = useSession();
-  const orderState = useAsync(() => orderService.getById(id), [id, user?.id]);
+  const orderState = useAsync(() => orderService.getById(id, user?.role === "artisan"), [id, user?.id, user?.role]);
   const order = orderState.data;
 
   const itemIds = useMemo(() => Array.from(new Set((order?.items ?? []).map((i) => i.productId))), [order]);

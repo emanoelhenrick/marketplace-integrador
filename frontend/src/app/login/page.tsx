@@ -19,13 +19,13 @@ import { PageLoading } from "@/components/common/page-state";
 import { useLogin } from "@/hooks/use-login";
 import { useSession } from "@/hooks/use-session";
 import { getHomeRoute, safeRedirect } from "@/lib/permissions";
-import { toast } from "@/lib/toast";
+import { toast } from "@/store/toast";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, error, isLoading } = useLogin();
-  const { ready, isAuthenticated, role } = useSession();
+  const { isAuthenticated, isHydrated, role } = useSession();
 
   const redirectParam = searchParams.get("redirect");
   const registerHref = redirectParam
@@ -37,10 +37,10 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    if (ready && isAuthenticated && !isLoading) {
+    if (isAuthenticated && !isLoading) {
       router.replace(safeRedirect(redirectParam, getHomeRoute(role)));
     }
-  }, [ready, isAuthenticated, isLoading, role, redirectParam, router]);
+  }, [isAuthenticated, isLoading, role, redirectParam, router]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -52,7 +52,8 @@ function LoginForm() {
     router.push(safeRedirect(redirectParam, getHomeRoute(user.role)));
   };
 
-  if (!ready || isAuthenticated) return <PageLoading />;
+  // Aguarda a sessão salva ser restaurada; quem já está logado é redirecionado pelo efeito acima.
+  if (!isHydrated || isAuthenticated) return <PageLoading />;
 
   return (
     <main className="flex justify-center px-4 sm:px-6 py-2 sm:py-6">

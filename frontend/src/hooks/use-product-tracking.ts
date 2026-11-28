@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { trackClick, trackImpression } from "@/lib/event-tracker";
+import { trackClick, trackImpression } from "./event-tracker";
 
 /**
  * Registra exibição (quando 50% do card fica visível) e clique, sem enviar dados pessoais.

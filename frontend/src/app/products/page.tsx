@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 
-import { CatalogHeader } from "@/components/catalog/catalog-header";
-import { CatalogSearchBar } from "@/components/catalog/catalog-search-bar";
-import { ProductGrid } from "@/components/catalog/product-grid";
-import { FilterDrawer, FilterPanel, type FilterGroup } from "@/components/products/product-filters";
+import { CatalogHeader } from "@/app/products/_components/catalog-header";
+import { CatalogSearchBar } from "@/app/products/_components/catalog-search-bar";
+import { ProductGrid } from "@/app/products/_components/product-grid";
+import { FilterDrawer, FilterPanel, type FilterGroup } from "@/app/products/_components/product-filters";
 import { useCatalog } from "@/hooks/use-catalog";
 
 export default function ProductsPage() {

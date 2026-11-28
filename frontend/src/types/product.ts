@@ -14,21 +14,19 @@ export interface Product {
   location: string;
   stars: number;
   reviewsCount?: number;
-  stock: number;
+  quantity?: number;
   active: boolean;
   moderationStatus?: ModerationStatus;
-  artisanId: Id;
-  artisan?: Artisan;
-  quantity: number;
+  artisan?: string;
+  artisanId?: Id;
 }
 
-/** Valores do formulário (tudo string, como digitado). */
 export interface ProductFormValues {
   name: string;
   description: string;
   story: string;
   price: string;
-  stock: string;
+  quantity: string;
   image: string;
   category: string;
   technique: string;
@@ -36,13 +34,12 @@ export interface ProductFormValues {
   location: string;
 }
 
-/** Payload validado enviado à API. */
 export interface ProductInput {
   name: string;
   description: string;
   story: string;
   price: number;
-  stock: number;
+  quantity: number;
   image: string;
   category: string;
   technique: string;

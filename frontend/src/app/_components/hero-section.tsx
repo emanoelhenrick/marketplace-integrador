@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import CardHomeInfos from "@/components/cards/card-home-infos";
+import CardHomeInfos from "@/app/_components/card-home-infos";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/hooks/use-session";
 

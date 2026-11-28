@@ -2,13 +2,14 @@ import type { Id } from "./common";
 
 export interface OrderItem {
   productId: Id;
-  artisanId: Id;
+  artisanId?: Id;
+  productName?: string;
   quantity: number;
   unitPrice: number;
   packed?: boolean;
 }
 
-export type OrderStatus = "pending" | "paid" | "shipped" | "delivered" | "cancelled";
+export type OrderStatus = "pending" | "paid" | "processing" | "shipped" | "delivered" | "cancelled";
 
 export interface ShippingAddress {
   recipientName: string;
@@ -37,9 +38,11 @@ export interface Order {
   paymentMethod?: PaymentMethod;
 }
 
-/** O servidor recalcula preços e total; o cliente só envia o que quer comprar. */
+export type ShippingAddressInput = Pick<ShippingAddress, "zipCode" | "street" | "number"> &
+  Partial<Omit<ShippingAddress, "zipCode" | "street" | "number">>;
+
 export interface CreateOrderPayload {
   items: { productId: Id; quantity: number }[];
-  shippingAddress: ShippingAddress;
+  shippingAddress: ShippingAddressInput;
   paymentMethod: PaymentMethod;
 }

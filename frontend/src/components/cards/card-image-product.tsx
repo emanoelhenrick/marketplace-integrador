@@ -26,7 +26,7 @@ export function CardImageProduct({ product, trackingSurface, position }: CardPro
   const { ref, onClick } = useProductTracking<HTMLAnchorElement>(product.id, trackingSurface, position);
 
   const purchasable = isPurchasable(product);
-  const artisanName = product.artisan?.name ?? "Acervo Manoa";
+  const artisanName = product.artisan ? product.artisan : "Acervo Manoa";
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();

@@ -2,7 +2,7 @@ export type Id = number | string;
 
 export type ModerationStatus = "pending" | "approved" | "rejected";
 
-/** Erro normalizado vindo da API (ver lib/api-error.ts). */
+/** Erro normalizado vindo da API (ver services/errors.ts). */
 export interface ApiErrorInfo {
   status: number | null;
   code: string;

@@ -1,10 +1,12 @@
-import { api, SKIP_AUTH_HEADER } from "./api";
-import { ENDPOINTS } from "./endpoints";
 import type { TrackedEvent } from "@/types/recommendation";
 
 export const eventService = {
-  /** Envio anônimo: sem Authorization. O corpo já vem saneado por lib/event-tracker. */
+  /**
+   * O Swagger não expõe endpoint de eventos, então o lote não sai do navegador
+   * (antes ele gerava um POST /events que respondia 404). O rastreador continua
+   * saneando e enfileirando; quando existir uma rota, basta enviá-la aqui.
+   */
   async sendBatch(events: TrackedEvent[]): Promise<void> {
-    await api.post(ENDPOINTS.events, { events }, { headers: { [SKIP_AUTH_HEADER]: "1" } });
+    void events;
   },
 };

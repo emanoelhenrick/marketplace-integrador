@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type DependencyList } from "react";
-import { parseApiError } from "@/lib/api-error";
+import { parseApiError } from "@/services/errors";
 import type { ApiErrorInfo } from "@/types/common";
 
 interface AsyncState<T> {

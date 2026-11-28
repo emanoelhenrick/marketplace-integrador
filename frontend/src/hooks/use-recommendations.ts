@@ -20,7 +20,7 @@ interface Options {
  * são sempre removidos, inclusive se o servidor os enviar.
  */
 export function useRecommendations({ limit = 8, excludeIds = [] }: Options = {}) {
-  const { ready, user } = useSession();
+  const { user } = useSession();
   const userKey = user ? String(user.id) : "guest";
   const excludeKey = excludeIds.map(String).join(",");
 
@@ -36,7 +36,6 @@ export function useRecommendations({ limit = 8, excludeIds = [] }: Options = {})
       return coldStartFallback(catalog, limit + excludeIds.length + 4);
     },
     [userKey, limit],
-    ready,
   );
 
   const result = useMemo(
@@ -48,6 +47,6 @@ export function useRecommendations({ limit = 8, excludeIds = [] }: Options = {})
   return {
     items: result?.items ?? [],
     strategy: result?.strategy ?? "cold_start",
-    isLoading: loading || !ready,
+    isLoading: loading,
   };
 }
