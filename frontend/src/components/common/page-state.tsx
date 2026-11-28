@@ -4,13 +4,13 @@ import { cn } from "@/lib/utils";
 
 export function PageLoading({ label = "Carregando..." }: { label?: string }) {
   return (
-    <div
+    <main
       role="status"
-      className="flex flex-col items-center justify-center gap-3 py-24 text-sm text-muted-foreground bg-transparent"
+      className="min-h-[60vh] flex flex-col items-center justify-center gap-3 py-24 text-sm text-muted-foreground"
     >
       <Loader2 className="w-8 h-8 text-brand animate-spin" aria-hidden />
       <span>{label}</span>
-    </div>
+    </main>
   );
 }
 
