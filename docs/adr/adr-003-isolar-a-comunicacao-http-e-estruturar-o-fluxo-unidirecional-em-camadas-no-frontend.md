@@ -1,7 +1,7 @@
 # ADR-003: Isolar a comunicação HTTP e estruturar o fluxo unidirecional em camadas no frontend
 
 - **Status:** Proposta
-- **Data:** 2026-11-23
+- **Data:** 2026-11-23 
 - **Autor:** RAIELE LEITE DA SILVA (rls6@cesar.school)
 - **Turma:** Embarque (segundas)
 - **Projeto:** Origem · marketplace da economia criativa e do artesanato de Pernambuco
