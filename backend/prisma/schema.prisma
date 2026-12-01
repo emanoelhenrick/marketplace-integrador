@@ -30,18 +30,24 @@ model User {
   active    Boolean  @default(true)
   avatarUrl String?
   phone     String?
+  cpf       String?  @unique
   password  String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  craft      String?
-  craftYears String?
-  quote      String?
-  location   String?
-  polo       String?
-  region     String?
-  totalWorks Int?
-  culturalSeal Boolean @default(true)
+  craft           String?
+  craftYears      String?
+  quote           String?
+  location        String?
+  polo            String?
+  region          String?
+  totalWorks      Int?
+  culturalSeal    Boolean  @default(true)
+  bio             String?
+  culturalHistory String?
+  techniques      String[] @default([])
+  materials       String[] @default([])
+  address         Json?
 
   orders       Order[]
   artisanItems OrderItem[] @relation("OrderItemArtisan")
@@ -60,17 +66,19 @@ model Product {
   category    String
   technique   String?
   artisan     String
-  artisanId    String?
+  artisanId   String?
   location    String
+  region      String?
   image       String?
   description String?
+  story       String?
   quantity    Int      @default(0)
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  orderItems OrderItem[]
-  artisanUser User?      @relation("ProductArtisan", fields: [artisanId], references: [id])
+  orderItems  OrderItem[]
+  artisanUser User?       @relation("ProductArtisan", fields: [artisanId], references: [id])
   reviews     Review[]
   cartItems   CartItem[]
 
@@ -78,17 +86,20 @@ model Product {
 }
 
 model Order {
-  id            String      @id @default(uuid())
-  userId        String
-  customerName  String
-  customerEmail String
-  status        OrderStatus @default(paid)
-  totalAmount   Decimal     @db.Decimal(10, 2)
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  id              String      @id @default(uuid())
+  userId          String
+  customerName    String
+  customerEmail   String
+  status          OrderStatus @default(paid)
+  totalAmount     Decimal     @db.Decimal(10, 2)
+  shippingAddress Json?
+  paymentMethod   String?
+  idempotencyKey  String?     @unique
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
-  user  User        @relation(fields: [userId], references: [id])
-  items OrderItem[]
+  user    User        @relation(fields: [userId], references: [id])
+  items   OrderItem[]
   reviews Review[]
 
   @@map("orders")
@@ -131,10 +142,10 @@ model Review {
 }
 
 model Cart {
-  id        String     @id @default(uuid())
-  userId    String     @unique
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   items CartItem[]

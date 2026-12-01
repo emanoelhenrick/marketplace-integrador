@@ -8,6 +8,8 @@ export class UserEntity {
   active: boolean;
   avatarUrl: string | null;
   phone: string | null;
+  cpf: string | null;
+  address: unknown;
   password: string;
   createdAt: Date;
   updatedAt: Date;
@@ -19,6 +21,10 @@ export class UserEntity {
   region: string | null;
   totalWorks: number | null;
   culturalSeal: boolean;
+  bio: string | null;
+  culturalHistory: string | null;
+  techniques: string[];
+  materials: string[];
 
   constructor(data: Partial<UserEntity> = {}) {
     this.id = data.id ?? "";
@@ -28,6 +34,8 @@ export class UserEntity {
     this.active = data.active ?? true;
     this.avatarUrl = data.avatarUrl ?? null;
     this.phone = data.phone ?? null;
+    this.cpf = data.cpf ?? null;
+    this.address = data.address ?? null;
     this.password = data.password ?? "";
     this.createdAt = data.createdAt ?? new Date();
     this.updatedAt = data.updatedAt ?? new Date();
@@ -39,5 +47,9 @@ export class UserEntity {
     this.region = data.region ?? null;
     this.totalWorks = data.totalWorks ?? null;
     this.culturalSeal = data.culturalSeal ?? true;
+    this.bio = data.bio ?? null;
+    this.culturalHistory = data.culturalHistory ?? null;
+    this.techniques = data.techniques ?? [];
+    this.materials = data.materials ?? [];
   }
 }

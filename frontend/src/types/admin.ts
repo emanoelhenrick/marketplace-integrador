@@ -4,12 +4,12 @@ import type { User } from "./user";
 export interface AdminTopProduct {
   revenue: number;
   qty: number;
-  productId: number;
+  productId: number | string;
   name: string;
-  category: string;
-  image: string;
-  artisan: string;
-  quantitySold: number;
+  category?: string | null;
+  image?: string | null;
+  artisan?: string | null;
+  quantitySold?: number;
 }
 
 export interface AdminStatusCount {
@@ -18,21 +18,23 @@ export interface AdminStatusCount {
 }
 
 export interface AdminMetrics {
-  activeArtisans: string[];
+  activeArtisans: number;
+  activeUsers: number;
+  activeProducts: number;
   ordersTotal: number;
   revenue: number;
-  ordersByStatus: string[];
-  period: {
+  ordersByStatus: Partial<Record<OrderStatus, number>>;
+  period?: {
     startDate: string | null;
     endDate: string | null;
   };
-  kpis: {
+  kpis?: {
     simulatedSales: number;
     ordersCount: number;
     activeArtisans: number;
   };
   topProducts: AdminTopProduct[];
-  statusCounts: AdminStatusCount[];
+  statusCounts?: AdminStatusCount[];
 }
 
 export type AdminUser = User & { active: boolean };

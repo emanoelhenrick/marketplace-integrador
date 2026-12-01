@@ -41,6 +41,8 @@ export class OrderService {
       id: order.id,
       status: order.status,
       totalAmount: order.totalAmount,
+      shippingAddress: order.shippingAddress,
+      paymentMethod: order.paymentMethod,
       createdAt: order.createdAt,
       items: items.map((item) => ({
         productId: item.productId,

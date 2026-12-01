@@ -5,4 +5,6 @@ export interface PurchaseItemDto {
 
 export interface FinalizePurchaseDto {
   items?: PurchaseItemDto[];
+  shippingAddress?: Record<string, unknown>;
+  paymentMethod?: "pix" | "credit_card" | "boleto";
 }

@@ -14,6 +14,8 @@ export class AuthService {
     role?: "client" | "artisan" | "admin";
     avatarUrl?: string | null;
     phone?: string | null;
+    cpf?: string | null;
+    address?: Record<string, unknown> | null;
     craft?: string | null;
     craftYears?: string | null;
     quote?: string | null;
@@ -38,6 +40,8 @@ export class AuthService {
       role: data.role ?? "client",
       avatarUrl: data.avatarUrl ?? null,
       phone: data.phone ?? null,
+      cpf: data.cpf ?? null,
+      address: data.address ?? null,
       craft: data.craft ?? null,
       craftYears: data.craftYears ?? null,
       quote: data.quote ?? null,
@@ -46,6 +50,10 @@ export class AuthService {
       region: data.region ?? null,
       totalWorks: data.totalWorks ?? null,
       culturalSeal: true,
+      bio: null,
+      culturalHistory: null,
+      techniques: [],
+      materials: [],
       active: true,
     });
 

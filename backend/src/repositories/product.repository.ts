@@ -36,7 +36,7 @@ export class ProductRepository {
   }
 
   async findActive(
-    filters: { category?: string; location?: string; technique?: string },
+    filters: { category?: string; location?: string; technique?: string; region?: string; q?: string },
     client = prisma
   ): Promise<ProductEntity[]> {
     const where: Prisma.ProductWhereInput = {
@@ -71,6 +71,26 @@ export class ProductRepository {
           contains: filters.technique,
           mode: "insensitive",
         },
+      });
+    }
+
+    if (filters.region) {
+      (where.AND as Prisma.ProductWhereInput[]).push({
+        OR: [
+          { region: { contains: filters.region, mode: "insensitive" } },
+          { artisanUser: { is: { region: { contains: filters.region, mode: "insensitive" } } } },
+        ],
+      });
+    }
+
+    if (filters.q) {
+      (where.AND as Prisma.ProductWhereInput[]).push({
+        OR: [
+          { name: { contains: filters.q, mode: "insensitive" } },
+          { description: { contains: filters.q, mode: "insensitive" } },
+          { category: { contains: filters.q, mode: "insensitive" } },
+          { technique: { contains: filters.q, mode: "insensitive" } },
+        ],
       });
     }
 
@@ -197,8 +217,10 @@ export class ProductRepository {
         artisan: data.artisan,
         artisanId: data.artisanId ?? null,
         location: data.location,
+        region: data.region ?? null,
         image: data.image ?? null,
         description: data.description ?? null,
+        story: data.story ?? null,
         quantity: data.quantity ?? 0,
         active: data.active ?? true,
       },
@@ -228,8 +250,10 @@ export class ProductRepository {
         artisan: data.artisan,
         artisanId: data.artisanId ?? undefined,
         location: data.location,
+        region: data.region ?? undefined,
         image: data.image ?? undefined,
         description: data.description ?? undefined,
+        story: data.story ?? undefined,
         quantity: data.quantity ?? undefined,
         active: data.active ?? undefined,
       },
@@ -261,8 +285,10 @@ export class ProductRepository {
         category: data.category,
         technique: data.technique,
         location: data.location,
+        region: data.region,
         image: data.image,
         description: data.description,
+        story: data.story,
         active: data.active,
         quantity: data.quantity,
       },

@@ -26,6 +26,8 @@ export class UserRepository {
           active: user.active,
           avatarUrl: user.avatarUrl ?? null,
           phone: user.phone ?? null,
+          cpf: user.cpf ?? null,
+          address: user.address as Record<string, unknown> | null,
           craft: user.craft ?? null,
           craftYears: user.craftYears ?? null,
           quote: user.quote ?? null,
@@ -34,6 +36,10 @@ export class UserRepository {
           region: user.region ?? null,
           totalWorks: user.totalWorks ?? null,
           culturalSeal: user.culturalSeal,
+          bio: user.bio ?? null,
+          culturalHistory: user.culturalHistory ?? null,
+          techniques: user.techniques,
+          materials: user.materials,
         })
     );
   }
@@ -51,6 +57,8 @@ export class UserRepository {
       active: user.active,
       avatarUrl: user.avatarUrl ?? null,
       phone: user.phone ?? null,
+      cpf: user.cpf ?? null,
+      address: user.address as Record<string, unknown> | null,
       craft: user.craft ?? null,
       craftYears: user.craftYears ?? null,
       quote: user.quote ?? null,
@@ -59,6 +67,10 @@ export class UserRepository {
       region: user.region ?? null,
       totalWorks: user.totalWorks ?? null,
       culturalSeal: user.culturalSeal,
+      bio: user.bio ?? null,
+      culturalHistory: user.culturalHistory ?? null,
+      techniques: user.techniques,
+      materials: user.materials,
     });
   }
 
@@ -76,6 +88,8 @@ export class UserRepository {
       active: user.active,
       avatarUrl: user.avatarUrl ?? null,
       phone: user.phone ?? null,
+      cpf: user.cpf ?? null,
+      address: user.address as Record<string, unknown> | null,
       craft: user.craft ?? null,
       craftYears: user.craftYears ?? null,
       quote: user.quote ?? null,
@@ -84,6 +98,10 @@ export class UserRepository {
       region: user.region ?? null,
       totalWorks: user.totalWorks ?? null,
       culturalSeal: user.culturalSeal,
+      bio: user.bio ?? null,
+      culturalHistory: user.culturalHistory ?? null,
+      techniques: user.techniques,
+      materials: user.materials,
     });
   }
 
@@ -97,6 +115,10 @@ export class UserRepository {
         active: data.active ?? true,
         avatarUrl: data.avatarUrl ?? null,
         phone: data.phone ?? null,
+        cpf: data.cpf ?? null,
+        address: data.address
+          ? (data.address as import("@prisma/client").Prisma.InputJsonValue)
+          : undefined,
         password: data.password,
         craft: data.craft ?? null,
         craftYears: data.craftYears ?? null,
@@ -106,6 +128,10 @@ export class UserRepository {
         region: data.region ?? null,
         totalWorks: data.totalWorks ?? null,
         culturalSeal: data.culturalSeal ?? true,
+        bio: data.bio ?? null,
+        culturalHistory: data.culturalHistory ?? null,
+        techniques: data.techniques ?? [],
+        materials: data.materials ?? [],
       },
     });
 
@@ -115,6 +141,8 @@ export class UserRepository {
       active: user.active,
       avatarUrl: user.avatarUrl ?? null,
       phone: user.phone ?? null,
+      cpf: user.cpf ?? null,
+      address: user.address as Record<string, unknown> | null,
       craft: user.craft ?? null,
       craftYears: user.craftYears ?? null,
       quote: user.quote ?? null,
@@ -123,6 +151,10 @@ export class UserRepository {
       region: user.region ?? null,
       totalWorks: user.totalWorks ?? null,
       culturalSeal: user.culturalSeal,
+      bio: user.bio ?? null,
+      culturalHistory: user.culturalHistory ?? null,
+      techniques: user.techniques,
+      materials: user.materials,
     });
   }
 

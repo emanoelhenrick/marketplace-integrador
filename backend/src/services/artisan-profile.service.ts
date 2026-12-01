@@ -16,8 +16,14 @@ export class ArtisanProfileService {
         location: true,
         culturalSeal: true,
         craft: true,
+        craftYears: true,
         region: true,
         polo: true,
+        totalWorks: true,
+        bio: true,
+        culturalHistory: true,
+        techniques: true,
+        materials: true,
       },
     });
 
@@ -46,13 +52,21 @@ export class ArtisanProfileService {
       artisan: {
         id: artisan.id,
         name: artisan.name,
+        avatarUrl: artisan.avatarUrl,
         photo: artisan.avatarUrl,
         biography: artisan.quote,
+        quote: artisan.quote,
         location: artisan.location,
         culturalSeal: artisan.culturalSeal,
         craft: artisan.craft,
         region: artisan.region,
         polo: artisan.polo,
+        craftYears: artisan.craftYears,
+        totalWorks: artisan.totalWorks ?? 0,
+        bio: artisan.bio,
+        culturalHistory: artisan.culturalHistory,
+        techniques: artisan.techniques,
+        materials: artisan.materials,
       },
       products: products.map((product) => ({
         id: product.id,
@@ -62,8 +76,10 @@ export class ArtisanProfileService {
         category: product.category,
         technique: product.technique,
         location: product.location,
+        region: product.region,
         image: product.image,
         description: product.description,
+        story: product.story,
         quantity: product.quantity,
         active: product.active,
         available: product.active && product.quantity > 0,
@@ -88,10 +104,34 @@ export class ArtisanProfileService {
 
     const updates: {
       avatarUrl?: string;
+      bio?: string;
+      culturalHistory?: string;
       quote?: string;
+      craft?: string;
+      craftYears?: string;
       location?: string;
+      polo?: string;
+      region?: string;
+      techniques?: string[];
+      materials?: string[];
       culturalSeal?: boolean;
     } = {};
+
+    const listValue = (value?: string[] | string) =>
+      Array.isArray(value)
+        ? value.map((item) => item.trim()).filter(Boolean)
+        : value
+          ? value.split(",").map((item) => item.trim()).filter(Boolean)
+          : [];
+
+    if (data.bio !== undefined) updates.bio = data.bio.trim();
+    if (data.culturalHistory !== undefined) updates.culturalHistory = data.culturalHistory.trim();
+    if (data.craft !== undefined) updates.craft = data.craft.trim();
+    if (data.craftYears !== undefined) updates.craftYears = data.craftYears.trim();
+    if (data.polo !== undefined) updates.polo = data.polo.trim();
+    if (data.region !== undefined) updates.region = data.region.trim();
+    if (data.techniques !== undefined) updates.techniques = listValue(data.techniques);
+    if (data.materials !== undefined) updates.materials = listValue(data.materials);
 
     if (data.quote !== undefined) {
       const quote = data.quote.trim();
@@ -156,17 +196,35 @@ export class ArtisanProfileService {
       where: { id: user.id },
       data: {
         avatarUrl: updates.avatarUrl,
+        bio: updates.bio,
+        culturalHistory: updates.culturalHistory,
         quote: updates.quote,
+        craft: updates.craft,
+        craftYears: updates.craftYears,
         location: updates.location,
+        polo: updates.polo,
+        region: updates.region,
+        techniques: updates.techniques,
+        materials: updates.materials,
         culturalSeal: updates.culturalSeal,
       },
     });
 
     return {
       id: artisan.id,
-      photo: artisan.avatarUrl,
-      biography: artisan.quote,
+      name: artisan.name,
+      avatarUrl: artisan.avatarUrl,
+      quote: artisan.quote,
+      bio: artisan.bio,
+      culturalHistory: artisan.culturalHistory,
+      craft: artisan.craft,
+      craftYears: artisan.craftYears,
       location: artisan.location,
+      polo: artisan.polo,
+      region: artisan.region,
+      techniques: artisan.techniques,
+      materials: artisan.materials,
+      totalWorks: artisan.totalWorks ?? 0,
       culturalSeal: artisan.culturalSeal,
     };
   }

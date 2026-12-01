@@ -22,6 +22,10 @@ const PUBLIC_ARTISAN_SELECT = {
   region: true,
   totalWorks: true,
   culturalSeal: true,
+  bio: true,
+  culturalHistory: true,
+  techniques: true,
+  materials: true,
   createdAt: true,
 } as const;
 
@@ -91,8 +95,10 @@ export class ArtisanService {
         category: product.category,
         technique: product.technique,
         location: product.location,
+        region: product.region,
         image: product.image,
         description: product.description,
+        story: product.story,
         quantity: product.quantity,
         active: product.active,
         available: product.active && product.quantity > 0,

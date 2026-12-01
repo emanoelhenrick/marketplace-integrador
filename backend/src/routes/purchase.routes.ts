@@ -15,7 +15,11 @@ router.post("/finalize", authMiddleware, requireRole("client"), asyncHandler<Aut
     }
 
     const dto = req.body as FinalizePurchaseDto;
-    const result = await purchaseService.finalizePurchase(req.user, dto);
+    const idempotencyKey =
+      typeof req.header("Idempotency-Key") === "string"
+        ? req.header("Idempotency-Key")!.trim()
+        : undefined;
+    const result = await purchaseService.finalizePurchase(req.user, dto, idempotencyKey);
 
     return res.status(201).json(result);
 }));

@@ -522,6 +522,8 @@ async function main() {
     const { id, ...rest } = product;
     const data = {
       ...rest,
+      region: "region" in artisan ? artisan.region ?? null : null,
+      story: null,
       artisan: artisan.name,
       stars: averageStars(id, product.stars),
     };
