@@ -6,7 +6,11 @@ import { parseApiError } from "@/services/errors";
 import { canEditProduct } from "@/lib/permissions";
 import { stockOf } from "@/lib/catalog";
 import { toast } from "@/store/toast";
-import { EMPTY_PRODUCT_FORM, validateProductForm, type FieldErrors } from "@/lib/validation";
+import {
+  EMPTY_PRODUCT_FORM,
+  validateProductForm,
+  type FieldErrors,
+} from "@/lib/validation";
 import { productService } from "@/services/productService";
 import { useAsync } from "@/hooks/use-async";
 import { useSession } from "@/hooks/use-session";
@@ -32,12 +36,17 @@ export function useProductForm(productId?: Id) {
   const { user } = useSession();
   const isEdit = productId !== undefined;
 
-  const existing = useAsync(() => productService.getById(productId!), [productId], isEdit);
+  const existing = useAsync(
+    () => productService.getById(productId!),
+    [productId],
+    isEdit,
+  );
   const product = existing.data;
 
   // `draft` só existe depois da primeira edição; antes disso o formulário reflete o produto carregado.
   const [draft, setDraft] = useState<ProductFormValues | null>(null);
-  const values = draft ?? (product ? toFormValues(product) : EMPTY_PRODUCT_FORM);
+  const values =
+    draft ?? (product ? toFormValues(product) : EMPTY_PRODUCT_FORM);
   const [errors, setErrors] = useState<FieldErrors<ProductFormValues>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -53,7 +62,10 @@ export function useProductForm(productId?: Id) {
     setFormError(null);
     if (notOwner) return;
 
-    const result = validateProductForm({ ...values, location: values.location || user?.name || "" });
+    const result = validateProductForm({
+      ...values,
+      location: values.location || user?.name || "",
+    });
     if (!result.ok) {
       setErrors(result.errors);
       setFormError("Revise os campos destacados.");
@@ -66,14 +78,27 @@ export function useProductForm(productId?: Id) {
       const saved = isEdit
         ? await productService.update(productId!, result.value)
         : await productService.create(result.value);
-      toast.success(isEdit ? `"${saved.name}" atualizado` : `"${saved.name}" cadastrado!`, {
-        description: isEdit ? "As alterações já estão no ar." : "A peça entra na vitrine assim que for aprovada e tiver estoque.",
-      });
+      toast.success(
+        isEdit ? `"${saved.name}" atualizado` : `"${saved.name}" cadastrado!`,
+        {
+          description: isEdit
+            ? "As alterações já estão no ar."
+            : "A peça entra na vitrine assim que for aprovada e tiver estoque.",
+        },
+      );
       router.push(`/products/${saved.id}`);
     } catch (err) {
-      const info = parseApiError(err, "Não foi possível salvar o produto. Tente novamente.");
-      if (info.fieldErrors) setErrors(info.fieldErrors as FieldErrors<ProductFormValues>);
-      setFormError(info.status === 403 ? "Você só pode alterar os seus próprios produtos." : info.message);
+      const info = parseApiError(
+        err,
+        "Não foi possível salvar o produto. Tente novamente.",
+      );
+      if (info.fieldErrors)
+        setErrors(info.fieldErrors as FieldErrors<ProductFormValues>);
+      setFormError(
+        info.status === 403
+          ? "Você só pode alterar os seus próprios produtos."
+          : info.message,
+      );
       toast.error("Falha ao salvar o produto");
       setIsSaving(false);
     }

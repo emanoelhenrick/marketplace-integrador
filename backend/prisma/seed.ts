@@ -23,6 +23,41 @@ const prisma = new PrismaClient();
 
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? "Demo@123456";
 
+export const CATEGORIES = [
+  "Cerâmica & Barro",
+  "Rendas & Bordados",
+  "Xilogravura & Cordel",
+  "Escultura em Madeira",
+  "Cestaria & Fibras Naturais",
+  "Arte Sacra & Popular",
+  "Tecelagem & Tapeçaria",
+  "Joalheria & Biojoias",
+] as const;
+
+export const TECHNIQUES = [
+  "Modelagem manual",
+  "Torno de oleiro",
+  "Queima a lenha",
+  "Renda renascença",
+  "Renda de bilro",
+  "Bordado à mão",
+  "Xilogravura",
+  "Entalhe em madeira",
+  "Trançado em palha e cipó",
+  "Tecelagem manual",
+  "Papel machê",
+  "Pintura popular",
+] as const;
+
+export const REGIONS = [
+  "Região Metropolitana do Recife",
+  "Zona da Mata Norte",
+  "Zona da Mata Sul",
+  "Agreste Pernambucano",
+  "Sertão Pernambucano",
+  "Vale do São Francisco",
+] as const;
+
 const IMG = {
   barro1: "https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=600&auto=format&fit=crop&q=80",
   barro2: "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600&auto=format&fit=crop&q=80",
@@ -95,7 +130,7 @@ const users = [
     quote: "O barro do Alto do Moura guarda a memória do nosso povo; cada figura conta uma história do agreste.",
     location: "Alto do Moura / Caruaru",
     polo: "Polo de Cerâmica do Alto do Moura",
-    region: "Agreste",
+    region: "Agreste Pernambucano",
     totalWorks: 120,
     culturalSeal: true,
   },
@@ -113,7 +148,7 @@ const users = [
     quote: "Cada ponto é feito à mão, no ritmo do bilro, como me ensinou minha avó.",
     location: "Poção / PE",
     polo: "Polo de Rendas do Agreste",
-    region: "Agreste",
+    region: "Agreste Pernambucano",
     totalWorks: 85,
     culturalSeal: true,
   },
@@ -131,7 +166,7 @@ const users = [
     quote: "Da madeira nasce a imagem, e da imagem nasce o cordel que o povo lê.",
     location: "Bezerros / PE",
     polo: "Polo de Xilogravura de Bezerros",
-    region: "Agreste",
+    region: "Agreste Pernambucano",
     totalWorks: 200,
     culturalSeal: true,
   },
@@ -149,26 +184,26 @@ const users = [
     quote: "As carrancas protegem os barqueiros e a alma de quem vive do rio São Francisco.",
     location: "Petrolina / PE",
     polo: "Polo Vale do São Francisco",
-    region: "Sertão",
+    region: "Vale do São Francisco",
     totalWorks: 60,
     culturalSeal: true,
   },
   {
     // Conta desativada: útil para testar o catálogo (produtos não devem aparecer)
     id: "demo-artisan-5",
-    name: "Mestra Lourdes do Fuxico",
-    email: "lourdes.fuxico@demo.manoa.com.br",
+    name: "Mestra Lourdes Tecelã",
+    email: "lourdes.tecela@demo.manoa.com.br",
     role: UserRole.artisan,
     active: false,
     avatarUrl: AVATAR.f2,
     phone: "(81) 99200-0005",
     createdAt: new Date("2026-05-20T10:00:00Z"),
-    craft: "Têxtil e Fuxico",
-    craftYears: "20 anos de agulha",
-    quote: "Retalho nenhum se perde quando há mão paciente para transformá-lo.",
+    craft: "Tecelagem e Tapeçaria",
+    craftYears: "20 anos de tear",
+    quote: "Fio por fio, o tear conta a história da nossa terra.",
     location: "Olinda / PE",
-    polo: "Polo Têxtil da Zona da Mata",
-    region: "Zona da Mata",
+    polo: "Polo Têxtil da Região Metropolitana",
+    region: "Região Metropolitana do Recife",
     totalWorks: 45,
     culturalSeal: false,
   },
@@ -189,13 +224,16 @@ const users = [
 /* Produtos                                                            */
 /* ------------------------------------------------------------------ */
 
+type Category = (typeof CATEGORIES)[number];
+type Technique = (typeof TECHNIQUES)[number];
+
 type DemoProduct = {
   id: number;
   name: string;
   price: number;
   stars: number; // sobrescrito pela média das avaliações, quando houver
-  category: string;
-  technique: string;
+  category: Category;
+  technique: Technique;
   artisanId: string;
   location: string;
   image: string;
@@ -210,102 +248,102 @@ const products: DemoProduct[] = [
   // --- Mestre Zé do Barro (Cerâmica) ---
   {
     id: 301, name: "Casal de Noivos em Barro", price: 180, stars: 4.8,
-    category: "Cerâmica & Barro", technique: "Modelagem em barro",
+    category: "Cerâmica & Barro", technique: "Modelagem manual",
     artisanId: "demo-artisan-1", location: "Alto do Moura / Caruaru", image: IMG.barro1,
     description: "Figura de um casal de noivos modelada à mão em argila e queimada a lenha, com pintura em engobe.",
     quantity: 12, active: true,
   },
   {
     id: 302, name: "Cena de Feira em Barro", price: 260, stars: 4.6,
-    category: "Cerâmica & Barro", technique: "Modelagem em barro",
+    category: "Cerâmica & Barro", technique: "Modelagem manual",
     artisanId: "demo-artisan-1", location: "Alto do Moura / Caruaru", image: IMG.barro2,
     description: "Pequeno diorama com feirantes e bancas, retratando o cotidiano do agreste pernambucano.",
     quantity: 8, active: true,
   },
   {
     id: 303, name: "Moringa Tradicional", price: 95, stars: 4.4,
-    category: "Cerâmica & Barro", technique: "Torno e queima a lenha",
+    category: "Cerâmica & Barro", technique: "Torno de oleiro",
     artisanId: "demo-artisan-1", location: "Alto do Moura / Caruaru", image: IMG.barro1,
-    description: "Moringa de barro cru que mantém a água fresca naturalmente, queimada em forno a lenha.",
+    description: "Moringa de barro cru moldada no torno que mantém a água fresca naturalmente, queimada em forno a lenha.",
     quantity: 25, active: true,
   },
   {
     id: 304, name: "Sanfoneiro de Barro", price: 140, stars: 4.7,
-    category: "Cerâmica & Barro", technique: "Modelagem em barro",
+    category: "Cerâmica & Barro", technique: "Queima a lenha",
     artisanId: "demo-artisan-1", location: "Alto do Moura / Caruaru", image: IMG.barro2,
     description: "Figura de sanfoneiro em tamanho médio, símbolo do forró e das festas juninas.",
     quantity: 15, active: true,
   },
   {
     id: 305, name: "Presépio Pernambucano (Esgotado)", price: 390, stars: 4.9,
-    category: "Cerâmica & Barro", technique: "Modelagem em barro",
+    category: "Arte Sacra & Popular", technique: "Modelagem manual",
     artisanId: "demo-artisan-1", location: "Alto do Moura / Caruaru", image: IMG.barro1,
     description: "Conjunto de nove peças em barro com a Sagrada Família, reis magos e animais.",
     quantity: 0, active: true, // estoque zero => indisponível
   },
   {
-    id: 306, name: "Vaso Marajoara Pintado (Inativo)", price: 120, stars: 0,
-    category: "Cerâmica & Barro", technique: "Pintura em engobe",
+    id: 306, name: "Vaso Decorativo Pintado (Inativo)", price: 120, stars: 0,
+    category: "Cerâmica & Barro", technique: "Pintura popular",
     artisanId: "demo-artisan-1", location: "Alto do Moura / Caruaru", image: IMG.barro2,
-    description: "Vaso decorativo com grafismos inspirados na cerâmica marajoara.",
+    description: "Vaso decorativo com grafismos tradicionais pintados à mão.",
     quantity: 6, active: false, // produto desativado pelo artesão
   },
 
-  // --- Dona Rita Rendeira (Rendas) ---
+  // --- Dona Rita Rendeira (Rendas & Bordados) ---
   {
     id: 307, name: "Toalha de Mesa em Renda Renascença", price: 450, stars: 4.9,
     category: "Rendas & Bordados", technique: "Renda renascença",
     artisanId: "demo-artisan-2", location: "Poção / PE", image: IMG.renda,
-    description: "Toalha confeccionada manualmente em almofada de bilro com fios de algodão puro.",
+    description: "Toalha confeccionada manualmente em almofada com lacê e fios de algodão puro.",
     quantity: 5, active: true,
   },
   {
     id: 308, name: "Caminho de Mesa Bordado", price: 210, stars: 4.5,
-    category: "Rendas & Bordados", technique: "Bordado richelieu",
+    category: "Rendas & Bordados", technique: "Bordado à mão",
     artisanId: "demo-artisan-2", location: "Poção / PE", image: IMG.textil1,
-    description: "Caminho de mesa em linho com bordado richelieu e acabamento em ponto aberto.",
+    description: "Caminho de mesa em linho com bordado à mão e acabamento em ponto aberto.",
     quantity: 10, active: true,
   },
   {
-    id: 309, name: "Jogo de Guardanapos Rendados", price: 150, stars: 4.6,
-    category: "Rendas & Têxtil", technique: "Renda renascença",
+    id: 309, name: "Jogo de Guardanapos em Renda de Bilro", price: 150, stars: 4.6,
+    category: "Rendas & Bordados", technique: "Renda de bilro",
     artisanId: "demo-artisan-2", location: "Poção / PE", image: IMG.renda,
-    description: "Conjunto com seis guardanapos de algodão com barra em renda renascença.",
+    description: "Conjunto com seis guardanapos de algodão com barra em renda de bilro.",
     quantity: 20, active: true,
   },
   {
     id: 310, name: "Blusa em Renda Artesanal", price: 320, stars: 4.8,
-    category: "Rendas & Têxtil", technique: "Renda renascença",
+    category: "Rendas & Bordados", technique: "Renda renascença",
     artisanId: "demo-artisan-2", location: "Poção / PE", image: IMG.textil2,
-    description: "Blusa feminina com detalhes em renda feitos inteiramente à mão.",
+    description: "Blusa feminina com detalhes em renda renascença feitos inteiramente à mão.",
     quantity: 7, active: true,
   },
   {
     id: 311, name: "Colcha de Cama Casal (Esgotada)", price: 980, stars: 5,
-    category: "Rendas & Bordados", technique: "Bordado richelieu",
+    category: "Rendas & Bordados", technique: "Bordado à mão",
     artisanId: "demo-artisan-2", location: "Poção / PE", image: IMG.textil1,
-    description: "Colcha em algodão cru com bordado richelieu, produzida sob encomenda.",
+    description: "Colcha em algodão cru com bordado manual, produzida sob encomenda.",
     quantity: 0, active: true,
   },
 
-  // --- Mestre Antônio Xilo (Xilogravura) ---
+  // --- Mestre Antônio Xilo (Xilogravura & Cordel) ---
   {
     id: 312, name: "Xilogravura - O Frevo", price: 220, stars: 4.9,
-    category: "Xilogravura & Cordel", technique: "Xilogravura em umburana",
+    category: "Xilogravura & Cordel", technique: "Xilogravura",
     artisanId: "demo-artisan-3", location: "Bezerros / PE", image: IMG.xilo,
     description: "Impressão original tirada de matriz de umburana entalhada à mão, em papel de alta gramatura.",
     quantity: 18, active: true,
   },
   {
     id: 313, name: "Xilogravura - Cangaceiros", price: 240, stars: 4.7,
-    category: "Xilogravura & Cordel", technique: "Xilogravura em umburana",
+    category: "Xilogravura & Cordel", technique: "Xilogravura",
     artisanId: "demo-artisan-3", location: "Bezerros / PE", image: IMG.xilo,
     description: "Gravura em preto e branco inspirada nas histórias do cangaço, numerada e assinada.",
     quantity: 14, active: true,
   },
   {
     id: 314, name: "Cordel Ilustrado - Lendas do Sertão", price: 25, stars: 4.5,
-    category: "Xilogravura & Cordel", technique: "Impressão tipográfica",
+    category: "Xilogravura & Cordel", technique: "Xilogravura",
     artisanId: "demo-artisan-3", location: "Bezerros / PE", image: IMG.xilo,
     description: "Folheto de cordel com capa xilogravada e versos sobre as lendas do sertão.",
     quantity: 100, active: true,
@@ -319,69 +357,69 @@ const products: DemoProduct[] = [
   },
   {
     id: 316, name: "Kit de Cartões Xilogravados (Esgotado)", price: 60, stars: 4.3,
-    category: "Xilogravura & Cordel", technique: "Xilogravura em umburana",
+    category: "Xilogravura & Cordel", technique: "Xilogravura",
     artisanId: "demo-artisan-3", location: "Bezerros / PE", image: IMG.xilo,
     description: "Dez cartões com gravuras originais e envelopes de papel reciclado.",
     quantity: 0, active: true,
   },
 
-  // --- Mestre Chico Carranqueiro (Madeira) ---
+  // --- Mestre Chico Carranqueiro (Escultura em Madeira / Arte Sacra & Popular) ---
   {
     id: 317, name: "Carranca Protetora em Cedro", price: 620, stars: 4.7,
-    category: "Madeira & Entalhe", technique: "Entalhe em cedro",
+    category: "Escultura em Madeira", technique: "Entalhe em madeira",
     artisanId: "demo-artisan-4", location: "Petrolina / PE", image: IMG.madeira,
     description: "Escultura entalhada em bloco único de cedro, com acabamento em cera natural.",
     quantity: 4, active: true,
   },
   {
     id: 318, name: "Carranca Pequena de Mesa", price: 280, stars: 4.4,
-    category: "Madeira & Entalhe", technique: "Entalhe em cedro",
+    category: "Escultura em Madeira", technique: "Entalhe em madeira",
     artisanId: "demo-artisan-4", location: "Petrolina / PE", image: IMG.madeira,
     description: "Versão compacta da carranca do São Francisco, ideal para decoração.",
     quantity: 11, active: true,
   },
   {
     id: 319, name: "Máscara de Caboclo de Lança", price: 340, stars: 4.6,
-    category: "Máscaras & Carnaval", technique: "Papel machê",
+    category: "Arte Sacra & Popular", technique: "Papel machê",
     artisanId: "demo-artisan-4", location: "Petrolina / PE", image: IMG.mascara,
-    description: "Máscara em papel machê com pintura artesanal, inspirada no maracatu rural.",
+    description: "Máscara em papel machê com pintura popular, inspirada no maracatu rural.",
     quantity: 9, active: true,
   },
   {
     id: 320, name: "Boneco de Olinda em Madeira", price: 190, stars: 4.5,
-    category: "Madeira & Entalhe", technique: "Entalhe e pintura",
+    category: "Arte Sacra & Popular", technique: "Pintura popular",
     artisanId: "demo-artisan-4", location: "Petrolina / PE", image: IMG.mascara,
     description: "Boneco articulado em madeira leve, pintado à mão nas cores do carnaval pernambucano.",
     quantity: 16, active: true,
   },
   {
-    id: 321, name: "Tábua de Corte em Madeira Nobre", price: 130, stars: 4.2,
-    category: "Madeira & Entalhe", technique: "Marcenaria artesanal",
+    id: 321, name: "Oratório Rústico em Madeira Nobre", price: 310, stars: 4.6,
+    category: "Arte Sacra & Popular", technique: "Entalhe em madeira",
     artisanId: "demo-artisan-4", location: "Petrolina / PE", image: IMG.madeira,
-    description: "Tábua de corte em madeira de reflorestamento, acabada com óleo mineral.",
-    quantity: 30, active: true,
+    description: "Oratório entalhado em madeira de reflorestamento, acabado com cera de abelha.",
+    quantity: 10, active: true,
   },
   {
     id: 322, name: "Cavalo-Marinho em Miniatura", price: 160, stars: 4.6,
-    category: "Máscaras & Carnaval", technique: "Entalhe e pintura",
+    category: "Escultura em Madeira", technique: "Pintura popular",
     artisanId: "demo-artisan-4", location: "Petrolina / PE", image: IMG.mascara,
     description: "Miniatura do cavalo-marinho, personagem do folguedo da Zona da Mata.",
     quantity: 13, active: true,
   },
 
-  // --- Mestra Lourdes do Fuxico (conta desativada) ---
+  // --- Mestra Lourdes Tecelã (conta desativada) ---
   {
-    id: 323, name: "Manta de Fuxico", price: 350, stars: 4.5,
-    category: "Rendas & Têxtil", technique: "Fuxico",
+    id: 323, name: "Rede de Descanso em Tear Manual", price: 350, stars: 4.5,
+    category: "Tecelagem & Tapeçaria", technique: "Tecelagem manual",
     artisanId: "demo-artisan-5", location: "Olinda / PE", image: IMG.textil2,
-    description: "Manta feita com centenas de fuxicos de tecidos reaproveitados.",
+    description: "Rede confeccionada em tear manual com fios de algodão tingidos naturalmente.",
     quantity: 5, active: true, // não deve aparecer: artesã desativada
   },
   {
-    id: 324, name: "Bolsa de Retalhos", price: 110, stars: 4.1,
-    category: "Rendas & Têxtil", technique: "Patchwork",
+    id: 324, name: "Cesto Trançado em Palha de Ouricuri", price: 110, stars: 4.1,
+    category: "Cestaria & Fibras Naturais", technique: "Trançado em palha e cipó",
     artisanId: "demo-artisan-5", location: "Olinda / PE", image: IMG.textil1,
-    description: "Bolsa em patchwork de retalhos de algodão com forro e zíper.",
+    description: "Cesto utilitário trançado manualmente com fibras naturais da região.",
     quantity: 9, active: true, // não deve aparecer: artesã desativada
   },
 ];
@@ -573,7 +611,7 @@ async function main() {
   console.log("  client : camila@demo.manoa.com.br (carrinho vazio) | juliana@demo.manoa.com.br (com carrinho)");
   console.log("  artisan: ze.barro@demo.manoa.com.br");
   console.log("  admin  : admin@demo.manoa.com.br");
-  console.log("  inativo: lourdes.fuxico@demo.manoa.com.br (login deve falhar)");
+  console.log("  inativo: lourdes.tecela@demo.manoa.com.br (login deve falhar)");
 }
 
 main()

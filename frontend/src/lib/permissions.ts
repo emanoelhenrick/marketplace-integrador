@@ -26,8 +26,11 @@ export const allowRoles = (list: readonly UserRole[]): UserRole[] => [...list];
 
 export const canPurchase = (role: Role) => role === null || role === "client";
 
-export const canEditProduct = (user: User | null, product: Pick<Product, "artisan">) =>
-  !!user && user.role === "artisan" && same(user.id, product.artisan);
+export const canEditProduct = (user: User | null, product: Pick<Product, "artisanId">) =>
+  !!user &&
+  user.role === "artisan" &&
+  product.artisanId != null &&
+  same(user.id, product.artisanId);
 
 export function canManageArtisan(user: User | null, artisanId: number | string) {
   if (!user) return false;
