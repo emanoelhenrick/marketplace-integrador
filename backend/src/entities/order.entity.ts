@@ -13,6 +13,9 @@ export class OrderEntity {
   customerEmail: string;
   status: OrderStatus;
   totalAmount: number;
+  shippingAddress?: Record<string, unknown> | null;
+  paymentMethod?: string | null;
+  idempotencyKey?: string | null;
   createdAt: Date;
   updatedAt: Date;
 

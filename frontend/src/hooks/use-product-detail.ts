@@ -18,9 +18,9 @@ export function useProductDetail(id: Id) {
   const isAdmin = role === "admin";
 
   const artisanState = useAsync(
-    () => artisansService.getById(product!.artisanId),
+    () => artisansService.getById(product!.artisanId!),
     [product?.artisanId],
-    !!product,
+    !!product?.artisanId,
   );
 
   const relatedState = useAsync(

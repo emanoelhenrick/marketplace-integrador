@@ -1,7 +1,13 @@
 import { prisma } from "../prisma";
 import { FinalizePurchaseDto } from "../dto/purchase.dto";
-import { BusinessError, ForbiddenError, NotFoundError } from "../errors/business-error";
+import {
+  BusinessError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from "../errors/business-error";
 import { ProductEntity } from "../entities/product.entity";
+import { OrderEntity } from "../entities/order.entity";
 import { OrderRepository } from "../repositories/order.repository";
 import { OrderItemRepository } from "../repositories/order-item.repository";
 import { ProductRepository } from "../repositories/product.repository";
@@ -18,10 +24,37 @@ export class PurchaseService {
 
   async finalizePurchase(
     buyer: { id: string; email: string; role: string },
-    data: FinalizePurchaseDto
+    data: FinalizePurchaseDto,
+    idempotencyKey?: string
   ) {
     if (buyer.role !== "client") {
       throw new ForbiddenError("Usuário sem permissão para finalizar compras.");
+    }
+
+    if (idempotencyKey) {
+      const previousOrder = await this.orderRepository.findByIdempotencyKey(
+        buyer.id,
+        idempotencyKey
+      );
+      if (previousOrder) {
+        return this.toResponse(previousOrder as OrderEntity & {
+          items: Array<{ productId: number; quantity: number; unitPrice: number }>;
+        });
+      }
+    }
+
+    if (
+      data.paymentMethod !== undefined &&
+      !["pix", "credit_card", "boleto"].includes(data.paymentMethod)
+    ) {
+      throw new BusinessError("Forma de pagamento inválida.");
+    }
+
+    if (
+      data.shippingAddress !== undefined &&
+      (typeof data.shippingAddress !== "object" || data.shippingAddress === null)
+    ) {
+      throw new BusinessError("Endereço de entrega inválido.");
     }
 
     const providedItems = data?.items ?? [];
@@ -90,9 +123,9 @@ export class PurchaseService {
       }
 
       if (requestedQuantity > product.quantity) {
-        throw new BusinessError(
-          `Quantidade solicitada (${requestedQuantity}) excede o estoque disponível (${product.quantity})`
-        );
+        throw new ConflictError("Estoque insuficiente.", "INSUFFICIENT_STOCK", [
+          { productId: product.id, available: product.quantity },
+        ]);
       }
 
       return {
@@ -134,9 +167,9 @@ export class PurchaseService {
             throw new BusinessError("Produto inativo não pode ser comprado.");
           }
 
-          throw new BusinessError(
-            `Quantidade solicitada (${quantity}) excede o estoque disponível (${latestProduct.quantity})`
-          );
+          throw new ConflictError("Estoque insuficiente.", "INSUFFICIENT_STOCK", [
+            { productId: latestProduct.id, available: latestProduct.quantity },
+          ]);
         }
 
         itemsToPersist.push({
@@ -160,6 +193,9 @@ export class PurchaseService {
           customerEmail: buyer.email,
           status: "paid",
           totalAmount,
+          shippingAddress: data.shippingAddress,
+          paymentMethod: data.paymentMethod,
+          idempotencyKey,
         },
         tx as any
       );
@@ -183,18 +219,41 @@ export class PurchaseService {
         await tx.cart.deleteMany({ where: { userId: buyer.id } });
       }
 
-      return {
-        id: order.id,
-        buyerId: buyer.id,
-        totalAmount,
-        status: "paid",
+      return this.toResponse({
+        ...order,
+        shippingAddress: data.shippingAddress ?? null,
+        paymentMethod: data.paymentMethod ?? null,
         items: itemsToPersist.map(({ product, quantity }) => ({
           productId: product.id,
           quantity,
           unitPrice: Number(product.price),
         })),
-      };
+      });
     });
+  }
+
+  private toResponse(order: {
+    id: string;
+    userId: string;
+    totalAmount: number;
+    status: string;
+    shippingAddress?: Record<string, unknown> | null;
+    paymentMethod?: string | null;
+    items?: Array<{ productId: number; quantity: number; unitPrice: number }>;
+  }) {
+    return {
+      id: order.id,
+      buyerId: order.userId,
+      totalAmount: Number(order.totalAmount),
+      status: order.status,
+      shippingAddress: order.shippingAddress ?? null,
+      paymentMethod: order.paymentMethod ?? null,
+      items: (order.items ?? []).map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        unitPrice: Number(item.unitPrice),
+      })),
+    };
   }
 
   private async generateUniqueOrderId(tx: any) {

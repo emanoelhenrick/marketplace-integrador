@@ -91,6 +91,8 @@ export const swaggerSpec = swaggerJsdoc({
             role: { type: "string", enum: ["client", "artisan"] },
             avatarUrl: { type: "string", nullable: true },
             phone: { type: "string", nullable: true },
+            cpf: { type: "string", nullable: true },
+            address: { type: "object", nullable: true },
             craft: { type: "string", nullable: true },
             craftYears: { type: "string", nullable: true },
             quote: { type: "string", nullable: true },
@@ -110,8 +112,10 @@ export const swaggerSpec = swaggerJsdoc({
             category: { type: "string" },
             technique: { type: "string", nullable: true },
             location: { type: "string" },
+            region: { type: "string", nullable: true },
             image: { type: "string", nullable: true },
             description: { type: "string", nullable: true },
+            story: { type: "string", nullable: true },
             quantity: { type: "integer" },
             active: { type: "boolean" },
             available: { type: "boolean" },
@@ -127,7 +131,9 @@ export const swaggerSpec = swaggerJsdoc({
             location: { type: "string" },
             price: { type: "number" },
             quantity: { type: "integer", minimum: 0 },
+            region: { type: "string", nullable: true },
             description: { type: "string" },
+            story: { type: "string", nullable: true },
             image: { type: "string", format: "binary" },
           },
         },
@@ -136,6 +142,7 @@ export const swaggerSpec = swaggerJsdoc({
           required: ["quantity"],
           properties: {
             quantity: { type: "integer", minimum: 0 },
+            stock: { type: "integer", minimum: 0, deprecated: true },
           },
         },
         CartItemRequest: {
@@ -149,6 +156,8 @@ export const swaggerSpec = swaggerJsdoc({
         PurchaseRequest: {
           type: "object",
           properties: {
+            shippingAddress: { type: "object" },
+            paymentMethod: { type: "string", enum: ["pix", "credit_card", "boleto"] },
             items: {
               type: "array",
               items: {
@@ -325,8 +334,11 @@ export const swaggerSpec = swaggerJsdoc({
                     category: { type: "string" },
                     price: { type: "number" },
                     location: { type: "string" },
+                    region: { type: "string", nullable: true },
                     description: { type: "string" },
+                    story: { type: "string", nullable: true },
                     image: { type: "string" },
+                    quantity: { type: "integer", minimum: 0 },
                   },
                 },
               },
@@ -492,6 +504,9 @@ export const swaggerSpec = swaggerJsdoc({
           summary: "Finalizar compra simulada",
           security: [{ bearerAuth: [] }],
           requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/PurchaseRequest" } } } },
+          parameters: [
+            { name: "Idempotency-Key", in: "header", required: false, schema: { type: "string" } },
+          ],
           responses: { 201: { description: "Pedido aprovado" }, 400: { description: "Carrinho ou estoque inválido" } },
         },
       },

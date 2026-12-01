@@ -17,8 +17,8 @@ export const artisansService = {
 
   /** Perfil público (GET /users/{id}/profile). */
   async getPublicProfile(id: Id): Promise<Artisan> {
-    const { data } = await api.get<Artisan>(ENDPOINTS.users.publicProfile(id));
-    return data;
+    const { data } = await api.get<Artisan | { artisan: Artisan }>(ENDPOINTS.users.publicProfile(id));
+    return "artisan" in data ? data.artisan : data;
   },
 
   /** PATCH /users/me/profile: sem id na rota, só dá para editar o próprio perfil. */

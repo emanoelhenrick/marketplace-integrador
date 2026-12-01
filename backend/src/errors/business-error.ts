@@ -25,3 +25,14 @@ export class UnauthorizedError extends BusinessError {
     this.name = "UnauthorizedError";
   }
 }
+
+export class ConflictError extends BusinessError {
+  constructor(
+    message: string,
+    public readonly code = "CONFLICT",
+    public readonly items?: Array<{ productId: number; available: number }>
+  ) {
+    super(message);
+    this.name = "ConflictError";
+  }
+}

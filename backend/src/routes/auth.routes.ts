@@ -9,7 +9,10 @@ const router = Router();
 const authService = new AuthService();
 
 router.post("/register", asyncHandler(async (req: Request, res: Response) => {
-    const { name, email, password, role, avatarUrl, phone, craft, craftYears, quote, location, polo, region, totalWorks } = req.body;
+    const {
+      name, email, password, role, avatarUrl, phone, cpf, address,
+      craft, craftYears, quote, location, polo, region, totalWorks,
+    } = req.body;
 
     if (!name || !email || !password) {
       throw new BusinessError("Nome, email e senha são obrigatórios.");
@@ -25,6 +28,8 @@ router.post("/register", asyncHandler(async (req: Request, res: Response) => {
         role: publicRole,
         avatarUrl,
         phone,
+        cpf,
+        address,
         craft,
         craftYears,
         quote,

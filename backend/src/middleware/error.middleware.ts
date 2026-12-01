@@ -3,6 +3,7 @@ import multer from "multer";
 
 import {
   BusinessError,
+  ConflictError,
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
@@ -39,6 +40,14 @@ export function errorHandler(
 
   if (error instanceof UnauthorizedError) {
     return res.status(401).json({ error: error.message });
+  }
+
+  if (error instanceof ConflictError) {
+    return res.status(409).json({
+      code: error.code,
+      error: error.message,
+      ...(error.items ? { items: error.items } : {}),
+    });
   }
 
   if (error instanceof ForbiddenError) {

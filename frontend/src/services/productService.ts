@@ -65,7 +65,7 @@ export const productService = {
   },
 
   async setStock(id: Id, stock: number): Promise<Product> {
-    const { data } = await api.patch<Product>(ENDPOINTS.products.stock(id), { stock });
+    const { data } = await api.patch<Product>(ENDPOINTS.products.stock(id), { quantity: stock });
     return normalizeProduct(data);
   },
 

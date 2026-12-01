@@ -35,6 +35,9 @@ export class OrderRepository {
       ...order,
       status: order.status as OrderStatus,
       totalAmount: Number(order.totalAmount),
+      shippingAddress: order.shippingAddress as Record<string, unknown> | null,
+      paymentMethod: order.paymentMethod,
+      idempotencyKey: order.idempotencyKey,
     });
   }
 
@@ -111,6 +114,19 @@ export class OrderRepository {
     return order ? this.toEntity(order) : null;
   }
 
+  async findByIdempotencyKey(
+    userId: string,
+    idempotencyKey: string,
+    client = prisma
+  ): Promise<OrderEntity | null> {
+    const order = await client.order.findFirst({
+      where: { userId, idempotencyKey },
+      include: ORDER_WITH_ITEMS_INCLUDE,
+    });
+
+    return order ? this.toEntity(order) : null;
+  }
+
   async create(data: CreateOrderInput, client = prisma): Promise<OrderEntity> {
     const order = await client.order.create({
       data: {
@@ -120,11 +136,16 @@ export class OrderRepository {
         customerEmail: data.customerEmail,
         status: (data.status ?? "paid") as OrderStatus,
         totalAmount: data.totalAmount,
+        shippingAddress: data.shippingAddress
+          ? (data.shippingAddress as Prisma.InputJsonValue)
+          : undefined,
+        paymentMethod: data.paymentMethod,
+        idempotencyKey: data.idempotencyKey,
       },
-      include: ORDER_WITH_ITEMS_INCLUDE,
+      include: { items: true },
     });
 
-    return this.toEntity(order);
+    return this.toEntity(order as PrismaOrderWithItems);
   }
 
   async update(id: string, data: UpdateOrderInput, client = prisma): Promise<OrderEntity> {
@@ -136,11 +157,16 @@ export class OrderRepository {
         customerEmail: data.customerEmail,
         status: data.status as OrderStatus | undefined,
         totalAmount: data.totalAmount,
+        shippingAddress: data.shippingAddress
+          ? (data.shippingAddress as Prisma.InputJsonValue)
+          : undefined,
+        paymentMethod: data.paymentMethod,
+        idempotencyKey: data.idempotencyKey,
       },
-      include: ORDER_WITH_ITEMS_INCLUDE,
+      include: { items: true },
     });
 
-    return this.toEntity(order);
+    return this.toEntity(order as PrismaOrderWithItems);
   }
 
   async delete(id: string, client = prisma): Promise<void> {

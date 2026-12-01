@@ -15,6 +15,7 @@ export interface Product {
   stars: number;
   reviewsCount?: number;
   quantity?: number;
+  stock?: number;
   active: boolean;
   moderationStatus?: ModerationStatus;
   artisan?: string;

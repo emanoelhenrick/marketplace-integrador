@@ -13,7 +13,9 @@ export interface ValidatedCreateProductData {
   technique: string;
   price: number;
   location: string;
+  region: string | null;
   description: string | null;
+  story: string | null;
   image: string | null;
   quantity: number;
 }
@@ -24,8 +26,11 @@ export interface ValidatedUpdateProductData {
   technique: string;
   price: number;
   location?: string;
+  region?: string | null;
   description?: string;
+  story?: string | null;
   image?: string;
+  quantity?: number;
 }
 
 const MAX_PRICE = 99999999.99;
@@ -79,7 +84,9 @@ export function validateCreateProduct(
     technique: technique!.trim(),
     price,
     location: location?.trim() ?? "",
+    region: normalizeOptionalText(data.region),
     description: data.description?.trim() || null,
+    story: normalizeOptionalText(data.story),
     image: data.image?.trim() || null,
     quantity,
   };
@@ -87,6 +94,10 @@ export function validateCreateProduct(
 
 function isBlank(value: unknown): boolean {
   return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+}
+
+function normalizeOptionalText(value: string | null | undefined): string | null {
+  return value?.trim() || null;
 }
 
 export function parsePrice(value: number | string): number {
@@ -206,21 +217,28 @@ export function validateUpdateProduct(
     technique: data.technique!.trim(),
     price: parsePrice(data.price as number | string),
     ...(isBlank(data.location) ? {} : { location: data.location!.trim() }),
+    ...(data.region === undefined ? {} : { region: normalizeOptionalText(data.region) }),
     ...(isBlank(data.description) ? {} : { description: data.description!.trim() }),
+    ...(data.story === undefined ? {} : { story: normalizeOptionalText(data.story) }),
     ...(isBlank(data.image) ? {} : { image: data.image!.trim() }),
+    ...(data.quantity === undefined
+      ? {}
+      : { quantity: validateStockUpdate({ quantity: data.quantity }) }),
   };
 }
 
 export function validateStockUpdate(data: StockUpdateDto): number {
+  const value = data.quantity ?? data.stock;
+
   if (
-    data.quantity === undefined ||
-    data.quantity === null ||
-    (typeof data.quantity === "string" && data.quantity.trim() === "")
+    value === undefined ||
+    value === null ||
+    (typeof value === "string" && value.trim() === "")
   ) {
     throw new BusinessError("Campos obrigatórios não preenchidos: quantidade.");
   }
 
-  return parseQuantity(data.quantity);
+  return parseQuantity(value);
 }
 
 export function validateStatusUpdate(data: StatusUpdateDto): boolean {
@@ -240,6 +258,8 @@ export function validateProductFilters(query: unknown): ProductFiltersDto {
   const category = record.category;
   const technique = record.technique ?? record.techniqueName;
   const location = record.location;
+  const region = record.region;
+  const q = record.q;
   const filters: ProductFiltersDto = {};
 
   if (category !== undefined) {
@@ -281,6 +301,21 @@ export function validateProductFilters(query: unknown): ProductFiltersDto {
     }
     if (normalizedLocation) {
       filters.location = normalizedLocation;
+    }
+  }
+
+  for (const [field, value, maxLength] of [
+    ["region", region, 100],
+    ["q", q, 150],
+  ] as const) {
+    if (value !== undefined) {
+      if (typeof value !== "string" || value.trim().length > maxLength) {
+        throw new BusinessError(`Invalid ${field} parameter.`);
+      }
+
+      if (value.trim()) {
+        filters[field] = value.trim();
+      }
     }
   }
 
