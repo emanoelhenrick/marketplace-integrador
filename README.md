@@ -49,7 +49,14 @@ O Manoa conecta artesãos pernambucanos a compradores de todo o Brasil. A aplica
 
 ## Aplicação em produção
 
-O frontend e a API backend são implantados como aplicações separadas na Vercel. O banco de dados PostgreSQL é hospedado no Supabase.
+| Aplicação | URL |
+| --- | --- |
+| Frontend | https://manoamarket.vercel.app |
+| API backend | https://marketplace-integrador-backend.vercel.app |
+| Documentação da API (Swagger) | https://marketplace-integrador-backend.vercel.app/docs |
+| Serviço de recomendação | https://manoa-recommendation-service.onrender.com (verificação de saúde em `/health`) |
+
+O frontend e a API backend são implantados como aplicações separadas na Vercel. O banco de dados PostgreSQL é hospedado no Supabase e o serviço de recomendação roda no Render.
 
 ```mermaid
 flowchart LR
@@ -57,20 +64,24 @@ flowchart LR
     FE[Frontend Next.js<br/>Vercel]
     API[API REST Express<br/>Vercel]
     DB[(PostgreSQL<br/>Supabase)]
+    REC[recommendation-service<br/>Render]
 
     U -->|HTTPS| FE
     FE -->|HTTP/JSON + JWT Bearer| API
     API -->|Prisma| DB
+    API -->|HTTP POST /recommendations| REC
 ```
 
 O backend e o banco conversam diretamente. O fechamento de compra é síncrono e usa uma transação do PostgreSQL para validar o estoque, atualizar a quantidade e persistir pedido e itens.
+
+> **Observação sobre o Render (plano gratuito):** o serviço de recomendação hiberna após um período sem acessos, e a primeira chamada pode levar de 30 a 60 segundos. Como o backend aguarda no máximo 15 segundos, acesse `/health` do serviço antes de uma demonstração para "acordá-lo".
 
 ## Funcionalidades
 
 - **Comprador:** navegação e busca no catálogo, filtros, perfil de artesãos, carrinho persistido, checkout simulado, histórico de pedidos e avaliações.
 - **Artesão:** perfil e catálogo próprios, cadastro e edição de produtos, controle de estoque e acompanhamento de pedidos.
 - **Administrador:** gestão de usuários e painel com indicadores.
-- **Recomendações:** no frontend atual, sugestões de cold start são calculadas a partir do catálogo obtido pela API, priorizando produtos compráveis com melhores avaliações.
+- **Recomendações:** a página de produto exibe "Sugestões baseadas nas características dos produtos", obtidas em `GET /recommendations`. O backend envia o catálogo ativo ao `recommendation-service`, que ordena as peças por TF-IDF e similaridade de cosseno. Se o serviço não responder, o frontend usa um fallback local (peças com estoque e melhores avaliações).
 
 ## Stack e arquitetura
 
@@ -79,15 +90,23 @@ O backend e o banco conversam diretamente. O fechamento de compra é síncrono e
 | Frontend | Next.js, React, TypeScript, Tailwind CSS, Zustand, Axios | Interface web e consumo da API |
 | Backend | Node.js, TypeScript, Express | Rotas REST, autenticação JWT, regras de negócio e validação |
 | Persistência | Prisma ORM, PostgreSQL no Supabase | Usuários, produtos, carrinhos, pedidos e avaliações |
+| Recomendação | Node.js, Worker Threads, TF-IDF (Render) | Cálculo das sugestões de produtos consumidas pela API |
 | Documentação da API | Swagger / OpenAPI | Referência interativa dos endpoints |
 
 O backend usa camadas de **rotas → serviços → repositórios**, com entidades, DTOs e middlewares compartilhados. O Prisma executa as operações de persistência e as transações do checkout. A autenticação usa JWT enviado no header `Authorization: Bearer <token>`.
 
-### Serviço de recomendação opcional
+### Serviço de recomendação
 
-O repositório também contém `recommendation-service`, um servidor Node.js separado que calcula pontuações com TF-IDF e similaridade de cosseno usando Worker Threads. A comunicação com ele é uma chamada HTTP síncrona: a requisição aguarda o resultado enquanto o WorkerPool distribui partes do cálculo entre threads. Esse agendamento em memória não persiste jobs nem executa tarefas em segundo plano após a resposta.
+O repositório contém `recommendation-service`, um servidor Node.js separado, publicado no Render, que calcula pontuações com TF-IDF e similaridade de cosseno usando Worker Threads. A comunicação com ele é uma chamada HTTP síncrona: a requisição aguarda o resultado enquanto o WorkerPool distribui partes do cálculo entre threads.
 
-O endpoint backend `GET /recommendations?limit=8` encaminha o catálogo para esse serviço. Ele **não é necessário para o fluxo atual do frontend**, que calcula as sugestões de cold start localmente a partir de `GET /products`. Para usar o endpoint backend, é preciso executar ou hospedar o serviço e configurar `RECOMMENDATION_SERVICE_URL`; por padrão, o backend tenta `http://localhost:4000`.
+Fluxo da recomendação:
+
+1. A página de produto do frontend chama `GET /recommendations?limit=N` na API.
+2. O backend (`RecommendationService`) lê os produtos ativos no banco e faz `POST /recommendations` no serviço, com tempo limite de 15 segundos.
+3. O serviço devolve `{ strategy: "content_based_tfidf", items: [...] }`, repassado ao frontend.
+4. O frontend remove itens sem estoque ou já exibidos. Se a chamada falhar, usa um fallback local com as peças mais bem avaliadas.
+
+A URL do serviço é configurada em `RECOMMENDATION_SERVICE_URL`; sem ela, o backend tenta `http://localhost:4000`.
 
 ## Executar localmente
 
@@ -115,6 +134,7 @@ PORT=3000
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/marketplace_integrador?schema=public"
 DIRECT_URL="postgresql://postgres:postgres@localhost:5432/marketplace_integrador?schema=public"
 JWT_SECRET="substitua-por-um-segredo-longo-e-aleatorio"
+RECOMMENDATION_SERVICE_URL="http://localhost:4000"
 ```
 
 `JWT_SECRET` é obrigatório. `DATABASE_URL` é a conexão usada pelo Prisma; `DIRECT_URL` é a conexão direta configurada no schema para operações de migração. Em produção, use os valores de conexão do Supabase, sem reutilizar as credenciais locais.
@@ -149,9 +169,9 @@ npm run dev
 
 A aplicação fica em `http://localhost:3001`. `NEXT_PUBLIC_API_URL` deve ser a URL base da API, sem acrescentar `/api`: as rotas do Express são expostas diretamente, por exemplo, `/products` e `/auth/login`.
 
-### Serviço de recomendação opcional
+### 4. Iniciar o serviço de recomendação
 
-Para exercitar o endpoint backend de recomendações localmente, inicie o serviço em outro terminal:
+Para que as recomendações funcionem localmente, inicie o serviço em outro terminal:
 
 ```bash
 cd recommendation-service
@@ -162,7 +182,7 @@ Ele inicia na porta `4000` por padrão, com verificação de saúde em `/health`
 
 ## Implantação e variáveis de ambiente
 
-Configure frontend e backend como projetos separados na Vercel, apontando cada projeto para sua respectiva pasta (`frontend` e `backend`). Cadastre as variáveis nos ambientes de implantação da Vercel; não versionar arquivos `.env` nem segredos.
+Configure frontend e backend como projetos separados na Vercel, apontando cada projeto para sua respectiva pasta (`frontend` e `backend`). O `recommendation-service` é publicado como Web Service no Render, a partir da pasta `recommendation-service` (comando de início `npm start`). Cadastre as variáveis nos ambientes de implantação; não versionar arquivos `.env` nem segredos.
 
 | Aplicação | Variável | Uso |
 | --- | --- | --- |
@@ -171,7 +191,7 @@ Configure frontend e backend como projetos separados na Vercel, apontando cada p
 | Backend | `DIRECT_URL` | URL direta do PostgreSQL configurada para tarefas de migração pelo Prisma |
 | Backend | `JWT_SECRET` | Segredo obrigatório para assinar e verificar tokens |
 | Backend | `PORT` | Porta do servidor; opcional, padrão `3000` |
-| Backend | `RECOMMENDATION_SERVICE_URL` | URL do serviço de recomendação, somente se o endpoint backend de recomendações for usado |
+| Backend | `RECOMMENDATION_SERVICE_URL` | URL pública do serviço de recomendação no Render, sem barra final |
 
 As alterações do schema e as migrações estão em `backend/prisma/`. Aplique as migrações antes de publicar uma versão do backend que dependa delas. A seed (`npm run db:seed`) destina-se a dados iniciais/de demonstração; revise o conteúdo antes de executá-la em qualquer banco compartilhado ou de produção.
 
@@ -190,10 +210,31 @@ O backend registra as rotas diretamente na raiz:
 | Pedidos | `/orders` e `/artisan/orders` |
 | Avaliações | `/reviews` |
 | Painel administrativo | `/admin/dashboard` |
-| Recomendações opcionais | `/recommendations` |
+| Recomendações | `/recommendations` |
 | Swagger UI | `/docs` |
 
-A referência completa dos métodos, payloads, permissões e respostas está disponível em `/docs` na instância da API.
+A referência completa dos métodos, payloads, permissões e respostas está em [`/docs`](https://marketplace-integrador-backend.vercel.app/docs), com o servidor de produção já selecionado para testes pelo "Try it out". A especificação OpenAPI em JSON fica em `/docs/swagger.json`.
+
+Exemplos de requisição:
+
+```bash
+# Busca e filtros da vitrine
+curl "https://marketplace-integrador-backend.vercel.app/products?q=barro&region=Agreste"
+
+# Recomendações
+curl "https://marketplace-integrador-backend.vercel.app/recommendations?limit=4"
+```
+
+Resposta resumida de `/recommendations`:
+
+```json
+{
+  "strategy": "content_based_tfidf",
+  "items": [
+    { "id": 312, "name": "Xilogravura - O Frevo", "price": 220, "technique": "Xilogravura em umburana", "region": "Agreste" }
+  ]
+}
+```
 
 ## Estrutura do repositório
 
@@ -216,7 +257,7 @@ A referência completa dos métodos, payloads, permissões e respostas está dis
 │       ├── services/            # chamadas à API
 │       ├── store/               # estado global
 │       └── types/               # tipos TypeScript
-├── recommendation-service/      # serviço opcional com Worker Threads
+├── recommendation-service/      # serviço de recomendação (Render) com Worker Threads
 ├── docs/                        # ADRs e documentação técnica
 ├── docs-fccpd/                  # relatório e evidências do serviço de recomendação
 └── docker-compose.yml           # PostgreSQL local
@@ -238,7 +279,7 @@ cd frontend
 npm run lint
 npm run build
 
-# Benchmark do serviço opcional
+# Benchmark do serviço de recomendação
 cd recommendation-service
 node src/benchmark.cjs
 ```
