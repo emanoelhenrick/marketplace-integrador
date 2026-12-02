@@ -1,6 +1,7 @@
 import { prisma } from "../prisma";
 import { Prisma } from "@prisma/client";
 import { OrderEntity, OrderStatus } from "../entities/order.entity";
+import { PrismaClientOrTransaction } from "./repository.types";
 
 const ORDER_WITH_ITEMS_INCLUDE = {
   items: true,
@@ -105,13 +106,28 @@ export class OrderRepository {
     return order ? this.toEntity(order) : null;
   }
 
-  async findById(id: string, client = prisma): Promise<OrderEntity | null> {
+  async findById(
+    id: string,
+    client: PrismaClientOrTransaction = prisma
+  ): Promise<OrderEntity | null> {
     const order = await client.order.findUnique({
       where: { id },
       include: ORDER_WITH_ITEMS_INCLUDE,
     });
 
     return order ? this.toEntity(order) : null;
+  }
+
+  async existsById(
+    id: string,
+    client: PrismaClientOrTransaction = prisma
+  ): Promise<boolean> {
+    const order = await client.order.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+
+    return order !== null;
   }
 
   async findByIdempotencyKey(
@@ -127,7 +143,10 @@ export class OrderRepository {
     return order ? this.toEntity(order) : null;
   }
 
-  async create(data: CreateOrderInput, client = prisma): Promise<OrderEntity> {
+  async create(
+    data: CreateOrderInput,
+    client: PrismaClientOrTransaction = prisma
+  ): Promise<OrderEntity> {
     const order = await client.order.create({
       data: {
         id: data.id,

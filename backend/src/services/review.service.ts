@@ -1,10 +1,16 @@
-import { prisma } from "../prisma";
 import { CreateReviewDto } from "../dto/review.dto";
 import { BusinessError, ForbiddenError, NotFoundError } from "../errors/business-error";
+import { ProductRepository } from "../repositories/product.repository";
 import { ReviewRepository } from "../repositories/review.repository";
+import { TransactionRepository } from "../repositories/transaction.repository";
+import { reviewDetailsSchema } from "../validators/review.validator";
 
 export class ReviewService {
-  constructor(private readonly reviewRepository = new ReviewRepository()) {}
+  constructor(
+    private readonly reviewRepository = new ReviewRepository(),
+    private readonly productRepository = new ProductRepository(),
+    private readonly transactionRepository = new TransactionRepository()
+  ) {}
 
   async create(
     buyer: { id: string; email: string; role: string },
@@ -15,10 +21,9 @@ export class ReviewService {
       throw new ForbiddenError("Somente compradores podem avaliar produtos.");
     }
 
-    const rating = this.validateRating(data.rating);
-    const comment = this.validateComment(data.comment);
+    const { rating, comment, orderId } = reviewDetailsSchema.parse(data);
 
-    const product = await prisma.product.findUnique({ where: { id: productId } });
+    const product = await this.productRepository.findById(productId);
 
     if (!product) {
       throw new NotFoundError("Produto não encontrado.");
@@ -36,7 +41,7 @@ export class ReviewService {
     const eligibleOrder = await this.reviewRepository.findEligibleOrder(
       buyer.id,
       productId,
-      data.orderId
+      orderId
     );
 
     if (!eligibleOrder) {
@@ -45,7 +50,7 @@ export class ReviewService {
       );
     }
 
-    return prisma.$transaction(async (tx) => {
+    return this.transactionRepository.execute(async (tx) => {
       const review = await this.reviewRepository.create(
         {
           rating,
@@ -54,12 +59,12 @@ export class ReviewService {
           productId,
           orderId: eligibleOrder.id,
         },
-        tx as typeof prisma
+        tx
       );
 
       const average = await this.reviewRepository.recalculateProductAverage(
         productId,
-        tx as typeof prisma
+        tx
       );
 
       return {
@@ -70,7 +75,7 @@ export class ReviewService {
   }
 
   async listByProduct(productId: number) {
-    const product = await prisma.product.findUnique({ where: { id: productId } });
+    const product = await this.productRepository.findById(productId);
 
     if (!product) {
       throw new NotFoundError("Produto não encontrado.");
@@ -94,26 +99,4 @@ export class ReviewService {
     };
   }
 
-  private validateRating(value: unknown) {
-    const rating = typeof value === "string" ? Number(value) : value;
-
-    if (
-      typeof rating !== "number" ||
-      !Number.isInteger(rating) ||
-      rating < 1 ||
-      rating > 5
-    ) {
-      throw new BusinessError("A nota deve ser um número inteiro entre 1 e 5.");
-    }
-
-    return rating;
-  }
-
-  private validateComment(value: unknown) {
-    if (typeof value !== "string" || value.trim().length === 0) {
-      throw new BusinessError("O comentário é obrigatório.");
-    }
-
-    return value.trim();
-  }
 }

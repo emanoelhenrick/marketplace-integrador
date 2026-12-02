@@ -1,35 +1,32 @@
-import { Router, Response } from "express";
-
-import { authMiddleware, AuthenticatedRequest, requireRole } from "../middleware/auth.middleware";
-import { ArtisanOrderService } from "../services/artisan-order.service";
-import { UpdateArtisanOrderStatusDto } from "../dto/artisan-order.dto";
+import { Router } from "express";
+import { ArtisanOrderController } from "../controllers/artisan-order.controller";
+import {
+  authMiddleware,
+  AuthenticatedRequest,
+  requireRole,
+} from "../middleware/auth.middleware";
 import { asyncHandler } from "../middleware/error.middleware";
 
 const router = Router();
-const artisanOrderService = new ArtisanOrderService();
+const artisanOrderController = new ArtisanOrderController();
 
-router.get("/", authMiddleware, requireRole("artisan"), asyncHandler<AuthenticatedRequest>(async (req, res) => {
-    const result = await artisanOrderService.list(req.user!);
-    return res.status(200).json(result);
-}));
-
-router.get("/:id", authMiddleware, requireRole("artisan"), asyncHandler<AuthenticatedRequest>(async (req, res) => {
-    const result = await artisanOrderService.getById(req.user!, req.params.id);
-    return res.status(200).json(result);
-}));
-
+router.get(
+  "/",
+  authMiddleware,
+  requireRole("artisan"),
+  asyncHandler<AuthenticatedRequest>(artisanOrderController.list)
+);
+router.get(
+  "/:id",
+  authMiddleware,
+  requireRole("artisan"),
+  asyncHandler<AuthenticatedRequest>(artisanOrderController.getById)
+);
 router.patch(
   "/:id/status",
   authMiddleware,
   requireRole("artisan"),
-  asyncHandler<AuthenticatedRequest>(async (req, res) => {
-      const result = await artisanOrderService.updateStatus(
-        req.user!,
-        req.params.id,
-        req.body as UpdateArtisanOrderStatusDto
-      );
-      return res.status(200).json(result);
-  })
+  asyncHandler<AuthenticatedRequest>(artisanOrderController.updateStatus)
 );
 
 export default router;

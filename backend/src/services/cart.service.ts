@@ -1,21 +1,27 @@
-import { prisma } from "../prisma";
 import { AddCartItemDto, UpdateCartItemDto } from "../dto/cart.dto";
-import { BusinessError, ForbiddenError, NotFoundError } from "../errors/business-error";
+import {
+  BusinessError,
+  ForbiddenError,
+  NotFoundError,
+} from "../errors/business-error";
+import { CartRepository, CartWithProducts } from "../repositories/cart.repository";
+import { ProductRepository } from "../repositories/product.repository";
+import { TransactionRepository } from "../repositories/transaction.repository";
+import {
+  cartProductIdSchema,
+  cartQuantitySchema,
+} from "../validators/cart.validator";
 
 export class CartService {
+  constructor(
+    private readonly cartRepository = new CartRepository(),
+    private readonly productRepository = new ProductRepository(),
+    private readonly transactionRepository = new TransactionRepository()
+  ) {}
+
   async getCart(buyer: { id: string; role: string }) {
     this.ensureClient(buyer.role);
-
-    const cart = await prisma.cart.findUnique({
-      where: { userId: buyer.id },
-      include: {
-        items: {
-          include: { product: true },
-          orderBy: { createdAt: "asc" },
-        },
-      },
-    });
-
+    const cart = await this.cartRepository.findWithProductsByUserId(buyer.id);
     return this.toResponse(cart);
   }
 
@@ -25,31 +31,22 @@ export class CartService {
   ) {
     this.ensureClient(buyer.role);
 
-    const productId = Number(data.productId);
-    const quantity = this.parseQuantity(data.quantity);
+    const productId = Number(cartProductIdSchema.parse(data.productId));
+    const quantity = Number(cartQuantitySchema.parse(data.quantity));
 
-    if (!Number.isInteger(productId) || productId <= 0) {
-      throw new NotFoundError("Produto não encontrado.");
-    }
-
-    const product = await prisma.product.findUnique({ where: { id: productId } });
-
+    const product = await this.productRepository.findById(productId);
     if (!product) {
       throw new NotFoundError("Produto não encontrado.");
     }
-
     if (!product.active) {
       throw new BusinessError("Produto indisponível.");
     }
 
-    return prisma.$transaction(async (tx) => {
-      const cart = await tx.cart.upsert({
-        where: { userId: buyer.id },
-        update: {},
-        create: { userId: buyer.id },
-        include: { items: true },
-      });
-
+    return this.transactionRepository.execute(async (transaction) => {
+      const cart = await this.cartRepository.upsertForUser(
+        buyer.id,
+        transaction
+      );
       const existing = cart.items.find((item) => item.productId === productId);
       const requestedQuantity = (existing?.quantity ?? 0) + quantity;
 
@@ -59,15 +56,19 @@ export class CartService {
         );
       }
 
-      await tx.cartItem.upsert({
-        where: {
-          cartId_productId: { cartId: cart.id, productId },
-        },
-        update: { quantity: requestedQuantity },
-        create: { cartId: cart.id, productId, quantity },
-      });
+      await this.cartRepository.upsertItem(
+        cart.id,
+        productId,
+        requestedQuantity,
+        transaction
+      );
 
-      return this.getCartWithClient(tx, buyer.id);
+      const updatedCart =
+        await this.cartRepository.findWithProductsByUserId(
+          buyer.id,
+          transaction
+        );
+      return this.toResponse(updatedCart);
     });
   }
 
@@ -77,49 +78,33 @@ export class CartService {
     data: UpdateCartItemDto
   ) {
     this.ensureClient(buyer.role);
-    const productId = Number(productIdValue);
-    const quantity = this.parseQuantity(data.quantity);
+    const productId = Number(cartProductIdSchema.parse(productIdValue));
+    const quantity = Number(cartQuantitySchema.parse(data.quantity));
 
-    if (!Number.isInteger(productId) || productId <= 0) {
-      throw new NotFoundError("Produto não encontrado.");
-    }
-
-    const cart = await prisma.cart.findUnique({
-      where: { userId: buyer.id },
-      include: { items: true },
-    });
-
+    const cart = await this.cartRepository.findWithItemsByUserId(buyer.id);
     if (!cart) {
       throw new NotFoundError("Carrinho não encontrado.");
     }
 
     const item = cart.items.find((cartItem) => cartItem.productId === productId);
-
     if (!item) {
       throw new NotFoundError("Item não encontrado no carrinho.");
     }
 
-    const product = await prisma.product.findUnique({ where: { id: productId } });
-
+    const product = await this.productRepository.findById(productId);
     if (!product) {
       throw new NotFoundError("Produto não encontrado.");
     }
-
     if (!product.active) {
       throw new BusinessError("Produto indisponível.");
     }
-
     if (quantity > product.quantity) {
       throw new BusinessError(
         `Quantidade solicitada (${quantity}) excede o estoque disponível (${product.quantity}).`
       );
     }
 
-    await prisma.cartItem.update({
-      where: { id: item.id },
-      data: { quantity },
-    });
-
+    await this.cartRepository.updateItemQuantity(item.id, quantity);
     return this.getCart(buyer);
   }
 
@@ -128,34 +113,25 @@ export class CartService {
     productIdValue: string
   ) {
     this.ensureClient(buyer.role);
-    const productId = Number(productIdValue);
+    const productId = Number(cartProductIdSchema.parse(productIdValue));
 
-    if (!Number.isInteger(productId) || productId <= 0) {
-      throw new NotFoundError("Produto não encontrado.");
-    }
-
-    const cart = await prisma.cart.findUnique({
-      where: { userId: buyer.id },
-      include: { items: true },
-    });
-
+    const cart = await this.cartRepository.findWithItemsByUserId(buyer.id);
     if (!cart) {
       throw new NotFoundError("Carrinho não encontrado.");
     }
 
     const item = cart.items.find((cartItem) => cartItem.productId === productId);
-
     if (!item) {
       throw new NotFoundError("Item não encontrado no carrinho.");
     }
 
-    await prisma.cartItem.delete({ where: { id: item.id } });
+    await this.cartRepository.deleteItem(item.id);
     return this.getCart(buyer);
   }
 
   async clearCart(buyer: { id: string; role: string }) {
     this.ensureClient(buyer.role);
-    await prisma.cart.deleteMany({ where: { userId: buyer.id } });
+    await this.cartRepository.deleteByUserId(buyer.id);
     return { items: [], subtotal: 0, total: 0 };
   }
 
@@ -165,40 +141,12 @@ export class CartService {
     }
   }
 
-  private parseQuantity(value: unknown) {
-    const quantity = typeof value === "string" ? Number(value) : value;
-
-    if (
-      typeof quantity !== "number" ||
-      !Number.isInteger(quantity) ||
-      quantity < 1
-    ) {
-      throw new BusinessError("A quantidade deve ser um número inteiro maior que zero.");
-    }
-
-    return quantity;
-  }
-
-  private async getCartWithClient(client: any, userId: string) {
-    const cart = await client.cart.findUnique({
-      where: { userId },
-      include: {
-        items: {
-          include: { product: true },
-          orderBy: { createdAt: "asc" },
-        },
-      },
-    });
-
-    return this.toResponse(cart);
-  }
-
-  private toResponse(cart: any) {
+  private toResponse(cart: CartWithProducts) {
     if (!cart) {
       return { items: [], subtotal: 0, total: 0 };
     }
 
-    const items = cart.items.map((item: any) => ({
+    const items = cart.items.map((item) => ({
       id: item.id,
       productId: item.productId,
       quantity: item.quantity,
@@ -214,11 +162,7 @@ export class CartService {
       subtotal: Number(item.product.price) * item.quantity,
     }));
 
-    const subtotal = items.reduce(
-      (sum: number, item: { subtotal: number }) => sum + item.subtotal,
-      0
-    );
-
+    const subtotal = items.reduce((sum, item) => sum + item.subtotal, 0);
     return { items, subtotal, total: subtotal };
   }
 }

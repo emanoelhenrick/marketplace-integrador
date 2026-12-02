@@ -1,5 +1,6 @@
 import { prisma } from "../prisma";
 import { ReviewEntity } from "../entities/review.entity";
+import { PrismaClientOrTransaction } from "./repository.types";
 
 export class ReviewRepository {
   async findByProductId(productId: number, client = prisma) {
@@ -50,7 +51,7 @@ export class ReviewRepository {
     userId: string;
     productId: number;
     orderId: string;
-  }, client = prisma) {
+  }, client: PrismaClientOrTransaction = prisma) {
     const review = await client.review.create({
       data,
       include: { user: { select: { id: true, name: true } } },
@@ -62,7 +63,10 @@ export class ReviewRepository {
     };
   }
 
-  async recalculateProductAverage(productId: number, client = prisma) {
+  async recalculateProductAverage(
+    productId: number,
+    client: PrismaClientOrTransaction = prisma
+  ) {
     const aggregate = await client.review.aggregate({
       where: { productId },
       _avg: { rating: true },

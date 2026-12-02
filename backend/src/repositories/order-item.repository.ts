@@ -1,5 +1,6 @@
 import { prisma } from "../prisma";
 import { OrderItemEntity } from "../entities/order-item.entity";
+import { PrismaClientOrTransaction } from "./repository.types";
 
 export type CreateOrderItemInput = Omit<
   OrderItemEntity,
@@ -58,7 +59,10 @@ export class OrderItemRepository {
     );
   }
 
-  async create(data: CreateOrderItemInput, client = prisma): Promise<OrderItemEntity> {
+  async create(
+    data: CreateOrderItemInput,
+    client: PrismaClientOrTransaction = prisma
+  ): Promise<OrderItemEntity> {
     const item = await client.orderItem.create({
       data: {
         id: data.id,

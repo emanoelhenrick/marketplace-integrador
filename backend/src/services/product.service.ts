@@ -5,7 +5,7 @@ import {
   UpdateProductDto,
 } from "../dto/product.dto";
 import { ProductEntity } from "../entities/product.entity";
-import { BusinessError, ForbiddenError, NotFoundError } from "../errors/business-error";
+import { ForbiddenError, NotFoundError } from "../errors/business-error";
 import {
   ProductRepository,
   UpdateProductInput,
@@ -17,7 +17,11 @@ import {
   validateStockUpdate,
   validateProductFilters,
   validateUpdateProduct,
+  productIdSchema,
+  requiredProductImageSchema,
+  requiredProductLocationSchema,
 } from "../validators/product.validator";
+import { imageUploadSchema } from "../validators/image-upload.validator";
 
 export class ProductService {
   constructor(
@@ -41,29 +45,19 @@ export class ProductService {
       throw new NotFoundError("Artesão não encontrado.");
     }
 
-    const location = validatedData.location || artisanUser.location?.trim();
-
-    if (!location) {
-      throw new BusinessError("Localização é obrigatória.");
-    }
+    const location = requiredProductLocationSchema.parse(
+      validatedData.location || artisanUser.location?.trim() || ""
+    );
 
     let image = validatedData.image;
 
-    if (!imageFile && !image) {
-      throw new BusinessError("A imagem do produto é obrigatória.");
-    }
-
     if (imageFile) {
-      if (imageFile.size > 5 * 1024 * 1024) {
-        throw new BusinessError("A imagem deve ter no máximo 5 MB.");
-      }
-
-      if (!this.isSupportedProductImage(imageFile)) {
-        throw new BusinessError("A imagem deve estar no formato PNG ou JPEG.");
-      }
+      imageUploadSchema.parse(imageFile);
 
       image =
         `data:${imageFile.mimetype};base64,${imageFile.buffer.toString("base64")}`;
+    } else {
+      image = requiredProductImageSchema.parse(image);
     }
 
     const product = await this.productRepository.create({
@@ -157,11 +151,7 @@ export class ProductService {
   }
 
   async getPublicById(productId: string) {
-    const parsedProductId = Number(productId);
-
-    if (!Number.isInteger(parsedProductId) || parsedProductId <= 0) {
-      throw new NotFoundError("Produto não encontrado.");
-    }
+    const parsedProductId = productIdSchema.parse(productId);
 
     const product = await this.productRepository.findById(parsedProductId);
 
@@ -210,11 +200,7 @@ export class ProductService {
       );
     }
 
-    const parsedProductId = Number(productId);
-
-    if (!Number.isInteger(parsedProductId) || parsedProductId <= 0) {
-      throw new NotFoundError("Produto não encontrado.");
-    }
+    const parsedProductId = productIdSchema.parse(productId);
 
     const product = await this.productRepository.findById(parsedProductId);
 
@@ -293,11 +279,7 @@ export class ProductService {
   }
 
   private async findOwnedProduct(artisanId: string, productId: string) {
-    const parsedProductId = Number(productId);
-
-    if (!Number.isInteger(parsedProductId) || parsedProductId <= 0) {
-      throw new NotFoundError("Produto não encontrado.");
-    }
+    const parsedProductId = productIdSchema.parse(productId);
 
     const product = await this.productRepository.findById(parsedProductId);
 
@@ -334,28 +316,6 @@ export class ProductService {
 
   private isAvailable(quantity: number, active: boolean) {
     return quantity > 0 && active;
-  }
-
-  private isSupportedProductImage(file: Express.Multer.File) {
-    if (file.mimetype === "image/png") {
-      return (
-        file.buffer.length >= 8 &&
-        file.buffer.subarray(0, 8).equals(
-          Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
-        )
-      );
-    }
-
-    if (file.mimetype === "image/jpeg" || file.mimetype === "image/jpg") {
-      return (
-        file.buffer.length >= 3 &&
-        file.buffer[0] === 255 &&
-        file.buffer[1] === 216 &&
-        file.buffer[2] === 255
-      );
-    }
-
-    return false;
   }
 
   private async persistProductUpdate(

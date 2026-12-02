@@ -1,5 +1,47 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 import { UserEntity, UserRole } from "../entities/user.entity";
+
+const PUBLIC_ARTISAN_SELECT = {
+  id: true,
+  name: true,
+  role: true,
+  active: true,
+  avatarUrl: true,
+  craft: true,
+  craftYears: true,
+  quote: true,
+  location: true,
+  polo: true,
+  region: true,
+  totalWorks: true,
+  culturalSeal: true,
+  bio: true,
+  culturalHistory: true,
+  techniques: true,
+  materials: true,
+  createdAt: true,
+} satisfies Prisma.UserSelect;
+
+const PUBLIC_ARTISAN_PROFILE_SELECT = {
+  id: true,
+  name: true,
+  role: true,
+  active: true,
+  avatarUrl: true,
+  quote: true,
+  location: true,
+  culturalSeal: true,
+  craft: true,
+  craftYears: true,
+  region: true,
+  polo: true,
+  totalWorks: true,
+  bio: true,
+  culturalHistory: true,
+  techniques: true,
+  materials: true,
+} satisfies Prisma.UserSelect;
 
 export type CreateUserInput = Omit<
   UserEntity,
@@ -13,6 +55,72 @@ export type CreateUserInput = Omit<
 export type UpdateUserInput = Partial<CreateUserInput>;
 
 export class UserRepository {
+  async listForAdmin() {
+    return prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        avatarUrl: true,
+        location: true,
+        craft: true,
+        culturalSeal: true,
+        active: true,
+      },
+    });
+  }
+
+  async listActiveArtisans(filters: {
+    craft?: string;
+    location?: string;
+    region?: string;
+  }) {
+    return prisma.user.findMany({
+      where: {
+        role: "artisan",
+        active: true,
+        ...(filters.craft
+          ? { craft: { contains: filters.craft, mode: "insensitive" as const } }
+          : {}),
+        ...(filters.location
+          ? { location: { contains: filters.location, mode: "insensitive" as const } }
+          : {}),
+        ...(filters.region
+          ? { region: { contains: filters.region, mode: "insensitive" as const } }
+          : {}),
+      },
+      select: PUBLIC_ARTISAN_SELECT,
+      orderBy: { name: "asc" },
+    });
+  }
+
+  async findActiveArtisanById(id: string) {
+    return prisma.user.findFirst({
+      where: { id, role: "artisan", active: true },
+      select: PUBLIC_ARTISAN_SELECT,
+    });
+  }
+
+  async findActiveArtisanProfileById(id: string) {
+    return prisma.user.findFirst({
+      where: { id, role: "artisan", active: true },
+      select: PUBLIC_ARTISAN_PROFILE_SELECT,
+    });
+  }
+
+  async updateActive(id: string, active: boolean) {
+    return prisma.user.update({
+      where: { id },
+      data: { active },
+      select: { id: true, name: true, email: true, role: true, active: true },
+    });
+  }
+
+  async updateArtisanProfile(id: string, data: Prisma.UserUpdateInput) {
+    return prisma.user.update({ where: { id }, data });
+  }
+
   async findAll(): Promise<UserEntity[]> {
     const users = await prisma.user.findMany({
       orderBy: { createdAt: "desc" },

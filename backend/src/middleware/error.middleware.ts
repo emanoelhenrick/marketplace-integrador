@@ -1,5 +1,6 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
 import multer from "multer";
+import { ZodError } from "zod";
 
 import {
   BusinessError,
@@ -30,6 +31,11 @@ export function errorHandler(
   res: Response,
   _next: NextFunction
 ) {
+  if (error instanceof ZodError) {
+    const message = error.issues.map((issue) => issue.message).join(" ");
+    return res.status(400).json({ error: message || "Dados inválidos." });
+  }
+
   if (error instanceof multer.MulterError) {
     if (error.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({ error: "A imagem deve ter no máximo 5 MB." });

@@ -1,6 +1,7 @@
 import { prisma } from "../prisma";
 import { Prisma } from "@prisma/client";
 import { ProductEntity } from "../entities/product.entity";
+import { PrismaClientOrTransaction } from "./repository.types";
 
 export type CreateProductInput = Omit<
   ProductEntity,
@@ -115,7 +116,10 @@ export class ProductRepository {
     );
   }
 
-  async findById(id: number, client = prisma): Promise<ProductEntity | null> {
+  async findById(
+    id: number,
+    client: PrismaClientOrTransaction = prisma
+  ): Promise<ProductEntity | null> {
     const product = await client.product.findUnique({ where: { id } });
 
     if (!product) {
@@ -196,7 +200,7 @@ export class ProductRepository {
   async decrementStock(
     id: number,
     quantity: number,
-    client = prisma
+    client: PrismaClientOrTransaction = prisma
   ): Promise<boolean> {
     const result = await client.product.updateMany({
       where: { id, active: true, quantity: { gte: quantity } },

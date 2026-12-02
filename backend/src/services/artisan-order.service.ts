@@ -1,9 +1,10 @@
-import { BusinessError, ForbiddenError, NotFoundError } from "../errors/business-error";
+import { ForbiddenError, NotFoundError } from "../errors/business-error";
 import { UpdateArtisanOrderStatusDto } from "../dto/artisan-order.dto";
 import {
   OrderRepository,
   OrderWithArtisanItems,
 } from "../repositories/order.repository";
+import { updateArtisanOrderStatusSchema } from "../validators/artisan-order.validator";
 
 export class ArtisanOrderService {
   constructor(private readonly orderRepository = new OrderRepository()) {}
@@ -55,7 +56,7 @@ export class ArtisanOrderService {
       throw new ForbiddenError("Você não tem permissão para atualizar este pedido.");
     }
 
-    const status = this.validateStatus(data.status);
+    const { status } = updateArtisanOrderStatusSchema.parse(data);
     const updated = await this.orderRepository.update(orderId, { status });
 
     return {
@@ -70,16 +71,6 @@ export class ArtisanOrderService {
         "Usuário sem permissão para consultar pedidos de artesão."
       );
     }
-  }
-
-  private validateStatus(status: UpdateArtisanOrderStatusDto["status"]) {
-    if (status !== "pending" && status !== "processing" && status !== "shipped") {
-      throw new BusinessError(
-        'Invalid status. Use "pending", "processing" or "shipped".'
-      );
-    }
-
-    return status;
   }
 
   private toResponse(order: OrderWithArtisanItems) {
