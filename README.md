@@ -74,7 +74,6 @@ flowchart LR
 
 O backend e o banco conversam diretamente. O fechamento de compra é síncrono e usa uma transação do PostgreSQL para validar o estoque, atualizar a quantidade e persistir pedido e itens.
 
-> **Observação sobre o Render (plano gratuito):** o serviço de recomendação hiberna após um período sem acessos, e a primeira chamada pode levar de 30 a 60 segundos. Como o backend aguarda no máximo 15 segundos, acesse `/health` do serviço antes de uma demonstração para "acordá-lo".
 
 ## Funcionalidades
 
