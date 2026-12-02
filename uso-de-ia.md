@@ -104,7 +104,7 @@ As sugestões fornecidas pelas ferramentas foram analisadas pela integrante resp
 - [ ] Componentização
 - [x] Tipagem TypeScript
 - [x] Consumo de API
-- [ ] Fake API
+- [X] Fake API
 - [x] Backend
 - [x] Banco de dados
 - [ ] Autenticação
