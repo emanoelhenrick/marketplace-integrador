@@ -7,9 +7,13 @@ export const swaggerSpec = swaggerJsdoc({
       title: "Manoa Marketplace API",
       version: "1.0.0",
       description:
-        "API for the Pernambuco artisan marketplace, including storefront, catalog, cart, orders, and reviews.",
+        "API do marketplace Manoa (Projeto Origem) para o artesanato de Pernambuco: vitrine, catálogo, artesãos, carrinho, pedidos, avaliações, painel administrativo e recomendações. Rotas protegidas exigem o header `Authorization: Bearer <token>`, obtido em `POST /auth/login`.",
     },
     servers: [
+      {
+        url: "https://marketplace-integrador-backend.vercel.app",
+        description: "Produção (Vercel)",
+      },
       {
         url: "http://localhost:3000",
         description: "Servidor local",
@@ -181,6 +185,22 @@ export const swaggerSpec = swaggerJsdoc({
             comment: { type: "string" },
           },
         },
+        RecommendationResponse: {
+          type: "object",
+          required: ["strategy", "items"],
+          properties: {
+            strategy: {
+              type: "string",
+              description:
+                "Estratégia usada pelo serviço de recomendação (ex.: content_based_tfidf).",
+              example: "content_based_tfidf",
+            },
+            items: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Product" },
+            },
+          },
+        },
         ArtisanOrderStatusRequest: {
           type: "object",
           required: ["status"],
@@ -194,6 +214,7 @@ export const swaggerSpec = swaggerJsdoc({
       },
     },
     tags: [
+      { name: "Sistema" },
       { name: "Autenticação" },
       { name: "Produtos" },
       { name: "Artesãos" },
@@ -201,6 +222,11 @@ export const swaggerSpec = swaggerJsdoc({
       { name: "Pedidos" },
       { name: "Avaliações" },
       { name: "Administração" },
+      {
+        name: "Recomendações",
+        description:
+          "Integração com o recommendation-service (Render), que calcula sugestões por TF-IDF e similaridade de cosseno com Worker Threads.",
+      },
     ],
     paths: {
       "/": {
@@ -221,7 +247,7 @@ export const swaggerSpec = swaggerJsdoc({
           ],
           responses: {
             200: { description: "Lista pública de artesãos ativos" },
-            500: { $ref: "#/components/schemas/ErrorResponse" },
+            500: { $ref: "#/components/responses/InternalServerError" },
           },
         },
       },
@@ -284,7 +310,10 @@ export const swaggerSpec = swaggerJsdoc({
           summary: "Consultar usuário autenticado",
           security: [{ bearerAuth: [] }],
           responses: {
-            200: { description: "Usuário autenticado" },
+            200: {
+              description:
+                "Dados cadastrais do usuário autenticado, incluindo endereço, telefone e CPF.",
+            },
             401: { $ref: "#/components/responses/Unauthorized" },
             403: { $ref: "#/components/responses/Forbidden" },
             500: { $ref: "#/components/responses/InternalServerError" },
@@ -296,11 +325,16 @@ export const swaggerSpec = swaggerJsdoc({
           tags: ["Produtos"],
           summary: "Listar vitrine",
           parameters: [
-            { name: "category", in: "query", schema: { type: "string" } },
-            { name: "location", in: "query", schema: { type: "string" } },
-            { name: "technique", in: "query", schema: { type: "string" } },
+            { name: "q", in: "query", schema: { type: "string", maxLength: 150 }, description: "Busca textual por nome, técnica, material ou território" },
+            { name: "category", in: "query", schema: { type: "string", maxLength: 100 }, description: "Filtrar por categoria" },
+            { name: "technique", in: "query", schema: { type: "string", maxLength: 100 }, description: "Filtrar por técnica (alias aceito: techniqueName)" },
+            { name: "region", in: "query", schema: { type: "string", maxLength: 100 }, description: "Filtrar por região de Pernambuco" },
+            { name: "location", in: "query", schema: { type: "string", maxLength: 150 }, description: "Filtrar por município/localidade" },
           ],
-          responses: { 200: { description: "Lista de produtos", content: { "application/json": { schema: { type: "array", items: { $ref: "#/components/schemas/Product" } } } } } },
+          responses: {
+            200: { description: "Lista de produtos ativos", content: { "application/json": { schema: { type: "array", items: { $ref: "#/components/schemas/Product" } } } } },
+            400: { $ref: "#/components/responses/BadRequest" },
+          },
         },
         post: {
           tags: ["Produtos"],
@@ -600,6 +634,30 @@ export const swaggerSpec = swaggerJsdoc({
           summary: "Listar avaliações por identificador do produto",
           parameters: [{ name: "productId", in: "path", required: true, schema: { type: "integer" } }],
           responses: { 200: { description: "Avaliações e média" }, 404: { description: "Produto não encontrado" } },
+        },
+      },
+      "/recommendations": {
+        get: {
+          tags: ["Recomendações"],
+          summary: "Listar produtos recomendados",
+          description:
+            "Busca os produtos ativos no banco e os envia ao recommendation-service (variável RECOMMENDATION_SERVICE_URL), que devolve as sugestões ordenadas por TF-IDF e similaridade de cosseno. Rota pública. Se o serviço não responder em 15 s, a API devolve 500 e o frontend usa um fallback local (mais bem avaliados com estoque).",
+          parameters: [
+            {
+              name: "limit",
+              in: "query",
+              schema: { type: "integer", minimum: 1, maximum: 50, default: 8 },
+              description: "Quantidade de sugestões (valores fora do intervalo são ajustados para 1–50)",
+            },
+          ],
+          responses: {
+            200: {
+              description: "Produtos recomendados",
+              content: { "application/json": { schema: { $ref: "#/components/schemas/RecommendationResponse" } } },
+            },
+            400: { $ref: "#/components/responses/BadRequest" },
+            500: { $ref: "#/components/responses/InternalServerError" },
+          },
         },
       },
       "/admin/dashboard": {
