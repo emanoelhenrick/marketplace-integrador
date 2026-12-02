@@ -1,6 +1,6 @@
 # Manoa — Marketplace da Economia Criativa e do Artesanato de Pernambuco
 
-Aplicação web full stack que conecta artesãos de Pernambuco a compradores de todo o Brasil. Tem três ambientes: **vitrine do comprador**, **painel do artesão** e **painel administrativo**, além de um módulo de recomendação de produtos. O pagamento é simulado e os dados são sintéticos ou representativos.
+O Manoa conecta artesãos pernambucanos a compradores de todo o Brasil. A aplicação oferece catálogo de produtos, perfis de artesãos e áreas para compradores, artesãos e administradores. O pagamento é simulado; não há integração com um gateway financeiro.
 
 ## Integrantes
 
@@ -47,187 +47,213 @@ Aplicação web full stack que conecta artesãos de Pernambuco a compradores de 
   </tr>
 </table>
 
-## Stack
+## Aplicação em produção
 
-| Camada | Tecnologia | Uso |
-| --- | --- | --- |
-| Frontend | Next.js + Tailwind CSS + shadcn/ui | Vitrine e painéis (SPA nas áreas logadas) |
-| Backend | Node.js + Express | API REST em camadas |
-| ORM e banco | Prisma + PostgreSQL | Usuários, catálogo, estoque e pedidos (transações ACID) |
-| Autenticação | JWT em cookies `httpOnly` | Access token curto + refresh token com rotação |
-| Cache | Redis | Cache da vitrine e das recomendações, rate limit |
-| Assíncrono | Fila sobre Redis (ex.: BullMQ) | Recomendações e indicadores fora do checkout |
-
-Redis e fila só entram onde fazem sentido: o fluxo principal (busca, carrinho, checkout) depende apenas do PostgreSQL, e o checkout é sempre síncrono e transacional.
-
-## Documentação visual
+O frontend e a API backend são implantados como aplicações separadas na Vercel. O banco de dados PostgreSQL é hospedado no Supabase.
 
 ```mermaid
-flowchart TB
-    U(["Usuários<br/>Comprador · Artesão · Administrador"])
+flowchart LR
+    U[Comprador, artesão ou administrador]
+    FE[Frontend Next.js<br/>Vercel]
+    API[API REST Express<br/>Vercel]
+    DB[(PostgreSQL<br/>Supabase)]
 
-    subgraph FE["Frontend SPA — Next.js · Tailwind · shadcn/ui"]
-        FE_UI["Páginas e componentes<br/>Vitrine · Painel do Artesão · Painel Admin"]
-        FE_API["API Client<br/>fetch com cookies httpOnly"]
-        FE_UI --> FE_API
-    end
-
-    subgraph BE["Backend API — Node.js · Express"]
-        BE_HTTP["Presentation<br/>Rotas · Controllers · Middlewares"]
-        BE_APP["Application<br/>Casos de uso"]
-        BE_DOM["Domain<br/>Entidades · Regras · Ports"]
-        BE_INFRA["Infra<br/>Prisma · Redis · JWT · Fila · Pagamento simulado"]
-        BE_HTTP --> BE_APP
-        BE_APP --> BE_DOM
-        BE_INFRA -. implementa ports .-> BE_DOM
-    end
-
-    WK["Worker<br/>consome a fila"]
-    DB[("PostgreSQL")]
-    RD[("Redis")]
-
-    U -->|HTTPS| FE_UI
-    FE_API -->|"REST/JSON + cookies"| BE_HTTP
-    BE_INFRA -->|Prisma| DB
-    BE_INFRA --> RD
-    RD -->|jobs| WK
-    WK -->|Prisma| DB
+    U -->|HTTPS| FE
+    FE -->|HTTP/JSON + JWT Bearer| API
+    API -->|Prisma| DB
 ```
 
-A dependência aponta sempre para dentro (Presentation → Application → Domain). A Infra implementa os ports do domínio e só é ligada aos casos de uso em `config/container.ts`.
+O backend e o banco conversam diretamente. O fechamento de compra é síncrono e usa uma transação do PostgreSQL para validar o estoque, atualizar a quantidade e persistir pedido e itens.
 
-## Justificativa teórica
+## Funcionalidades
 
-### Padrões GoF
+- **Comprador:** navegação e busca no catálogo, filtros, perfil de artesãos, carrinho persistido, checkout simulado, histórico de pedidos e avaliações.
+- **Artesão:** perfil e catálogo próprios, cadastro e edição de produtos, controle de estoque e acompanhamento de pedidos.
+- **Administrador:** gestão de usuários e painel com indicadores.
+- **Recomendações:** no frontend atual, sugestões de cold start são calculadas a partir do catálogo obtido pela API, priorizando produtos compráveis com melhores avaliações.
 
-| Padrão | Onde | Para quê |
+## Stack e arquitetura
+
+| Camada | Tecnologias | Responsabilidade |
 | --- | --- | --- |
-| **Strategy** | `domain/recommendation/` e `infra/recommendation/` | Alternar entre recomendação por atributos e por popularidade (fallback sem histórico) |
-| **State** | `domain/orders/state/` | Cada estado do pedido só permite as transições autorizadas |
-| **Decorator** | `infra/cache/CachedProductRepository` | Cache Redis sobre o repositório Prisma, com a mesma interface |
-| **Adapter** | `infra/payment/SimulatedPaymentGateway` | Isolar o pagamento (simulado hoje, real no futuro) atrás de um port |
-| **Observer** | `shared/events/DomainEventBus` | Efeitos do pedido confirmado (indicadores, notificação) sem acoplar ao checkout |
-| **Chain of Responsibility** | `presentation/http/middlewares/` | `authenticate` → `authorize` → `validate` → controller |
+| Frontend | Next.js, React, TypeScript, Tailwind CSS, Zustand, Axios | Interface web e consumo da API |
+| Backend | Node.js, TypeScript, Express | Rotas REST, autenticação JWT, regras de negócio e validação |
+| Persistência | Prisma ORM, PostgreSQL no Supabase | Usuários, produtos, carrinhos, pedidos e avaliações |
+| Documentação da API | Swagger / OpenAPI | Referência interativa dos endpoints |
 
-### SOLID
+O backend usa camadas de **rotas → serviços → repositórios**, com entidades, DTOs e middlewares compartilhados. O Prisma executa as operações de persistência e as transações do checkout. A autenticação usa JWT enviado no header `Authorization: Bearer <token>`.
 
-| Princípio | Aplicação |
-| --- | --- |
-| **S** | Controller só trata HTTP; cada caso de uso faz uma coisa; repositório só persiste |
-| **O** | Nova estratégia de recomendação ou novo estado de pedido é uma nova classe, sem editar o caso de uso |
-| **L** | `PrismaProductRepository`, `CachedProductRepository` e a versão em memória (testes) seguem o mesmo contrato |
-| **I** | Ports pequenos: `ProductReader` (comprador), `ProductWriter` (artesão), `PaymentGateway` (só `authorize`) |
-| **D** | Casos de uso recebem ports pelo construtor; o domínio não importa Express, Prisma nem Redis |
+### Serviço de recomendação opcional
 
-### GRASP
+O repositório também contém `recommendation-service`, um servidor Node.js separado que calcula pontuações com TF-IDF e similaridade de cosseno usando Worker Threads. A comunicação com ele é uma chamada HTTP síncrona: a requisição aguarda o resultado enquanto o WorkerPool distribui partes do cálculo entre threads. Esse agendamento em memória não persiste jobs nem executa tarefas em segundo plano após a resposta.
 
-| Padrão | Aplicação |
-| --- | --- |
-| **Information Expert** | `Cart.total()`, `Order.calculateTotal()` e `Product.hasStock()` ficam nas entidades que têm os dados |
-| **Creator** | `Order` cria seus `OrderItem`; `Cart` cria seus `CartItem` |
-| **Controller** | Controllers HTTP delegam; o caso de uso coordena o fluxo |
-| **Low Coupling / High Cohesion** | Módulos por contexto (catálogo, carrinho, pedidos, recomendação), ligados por ports e eventos |
-| **Polymorphism** | `OrderState` e `RecommendationStrategy` no lugar de `if` por tipo |
-| **Pure Fabrication** | `PasswordHasher`, `DomainEventBus`, repositórios (não existem no domínio, mas mantêm as classes coesas) |
-| **Protected Variations** | Ports protegem o sistema da troca de gateway (W01), do ORM e dos modelos de IA (W04) |
+O endpoint backend `GET /recommendations?limit=8` encaminha o catálogo para esse serviço. Ele **não é necessário para o fluxo atual do frontend**, que calcula as sugestões de cold start localmente a partir de `GET /products`. Para usar o endpoint backend, é preciso executar ou hospedar o serviço e configurar `RECOMMENDATION_SERVICE_URL`; por padrão, o backend tenta `http://localhost:4000`.
 
-## Executando localmente
+## Executar localmente
+
+### Requisitos
+
+- Node.js 20 ou superior e npm.
+- Docker, para iniciar um PostgreSQL local, ou uma instância PostgreSQL acessível.
+
+### 1. Iniciar o banco
+
+Na raiz do repositório:
 
 ```bash
-git clone <url-do-repositorio> && cd manoa
-cp .env.example .env            # altere senhas e segredos
-docker compose up --build
+docker compose up -d postgres
 ```
 
-- Frontend: http://localhost:3000
-- API: http://localhost:4000 (saúde em `/health`)
+O Compose disponibiliza PostgreSQL em `localhost:5432`, com o banco `marketplace_integrador`. Para usar outro banco, configure as URLs correspondentes no backend.
 
-Sem container para as aplicações: `docker compose up -d manoa-db manoa-redis`, depois:
+### 2. Configurar e iniciar o backend
+
+Em `backend/.env`, configure:
+
+```env
+PORT=3000
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/marketplace_integrador?schema=public"
+DIRECT_URL="postgresql://postgres:postgres@localhost:5432/marketplace_integrador?schema=public"
+JWT_SECRET="substitua-por-um-segredo-longo-e-aleatorio"
+```
+
+`JWT_SECRET` é obrigatório. `DATABASE_URL` é a conexão usada pelo Prisma; `DIRECT_URL` é a conexão direta configurada no schema para operações de migração. Em produção, use os valores de conexão do Supabase, sem reutilizar as credenciais locais.
+
+Em um terminal:
 
 ```bash
-cd backend  && npm ci && npx prisma migrate dev && npx prisma db seed && npm run dev
-cd backend  && npm run worker    # em outro terminal
-cd frontend && npm ci && npm run dev
+cd backend
+npm ci
+npm run prisma:migrate
+npm run db:seed
+npm run dev
 ```
 
-Testes: `npm test` em `backend/` e `frontend/`.
+A API fica em `http://localhost:3000`. O endpoint raiz `GET /` retorna o estado do servidor; a documentação Swagger fica em `/docs`.
 
-Variáveis principais do `.env`: `DATABASE_URL`, `REDIS_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGIN`, `PORT` e `NEXT_PUBLIC_API_URL`. O `.env` nunca vai para o Git.
+### 3. Configurar e iniciar o frontend
 
-## Integração futura com o backend
+Crie `frontend/.env.local`:
 
-Hoje o frontend consome dados de uma **fake API** (`json-server` sobre `backend/db.json` local ao repositório do frontend), acessada por uma instância Axios única em `src/services/api.tsx` (`baseURL: http://localhost:3001`). Os serviços (`productService`, `artisansService`, `orderService`, `authService`) chamam rotas REST-like geradas automaticamente pelo `json-server` (`/products`, `/users`, `/orders`). Essa etapa existe apenas para permitir o desenvolvimento das telas antes do backend real estar pronto.
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3000
+```
 
-Quando o backend em Node.js + Express (ver seção **Stack**) estiver disponível, a troca será feita **sem alterar a assinatura dos serviços consumidos pelos componentes**, apenas a camada de infraestrutura de acesso HTTP:
+Em outro terminal:
 
-1. **Trocar o `baseURL`**: `src/services/api.tsx` passa a apontar para a variável de ambiente `NEXT_PUBLIC_API_URL` (ex.: `http://localhost:4000/api`) em vez do endereço fixo do `json-server`.
-2. **Remover a fake API**: `db.json`, a dependência `json-server` e os scripts `api` e `dev:full` do `package.json` são removidos assim que o backend passa a rodar via `docker compose` (conforme já documentado em **Executando localmente**).
-3. **Autenticação real**: `authService.login`, que hoje busca o usuário por e-mail e compara a senha no cliente, passa a chamar `POST /api/auth/login` no Express. O backend valida a senha (hash) e devolve os tokens (access + refresh) em cookies `httpOnly`, conforme a Chain of Responsibility de middlewares (`authenticate → authorize → validate`). O `authStore` deixa de ser a única fonte de verdade da sessão e passa a hidratar o usuário a partir de um `GET /api/auth/me`, além de existir um `authService.logout` que invalida o refresh token no servidor.
-4. **Endpoints equivalentes**: os métodos dos serviços mantêm o mesmo nome e contrato de retorno, apenas trocando a rota chamada:
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-   | Serviço | Rota hoje (fake API) | Rota futura (Express) |
-   | --- | --- | --- |
-   | `productService.getAll` | `GET /products` | `GET /api/products` |
-   | `productService.getByCategory` | `GET /products?category=` | `GET /api/products?category=` |
-   | `productService.getByArtisan` | `GET /products?artisanId=` | `GET /api/products?artisanId=` |
-   | `productService.create` | `POST /products` | `POST /api/products` (autenticado, painel do artesão) |
-   | `artesiansService.getAll` | `GET /users?role=artisan` | `GET /api/artisans` |
-   | `artesiansService.getById` | `GET /users/:id` | `GET /api/artisans/:id` |
-   | `authService.login` | `GET /users?email=` (comparação no cliente) | `POST /api/auth/login` (validação no servidor) |
-   | `orderService.getAll` / `getById` / `getByUserId` | `GET /orders`, `/orders/:id`, `/orders?userId=` | `GET /api/orders`, `/api/orders/:id`, `/api/orders?userId=` |
-   | `orderService.create` | `POST /orders` | `POST /api/orders` (transacional, dispara o `DomainEventBus`) |
-   | `orderService.updateStatus` | `PATCH /orders/:id` | `PATCH /api/orders/:id/status` (respeita as transições do `OrderState`) |
+A aplicação fica em `http://localhost:3001`. `NEXT_PUBLIC_API_URL` deve ser a URL base da API, sem acrescentar `/api`: as rotas do Express são expostas diretamente, por exemplo, `/products` e `/auth/login`.
 
-5. **Erros e sessão expirada**: a instância Axios ganha um interceptor de resposta para tratar `401` acionando o fluxo de refresh token (rotação) antes de repetir a requisição original, hoje inexistente por não haver JWT na fake API.
-6. **Tipos**: `types/user.ts`, `types/product.ts`, `types/order.ts` e `types/artisan.ts` são revisados para refletir exatamente o formato retornado pelo Express/Prisma (ex.: remoção do campo `password` da resposta, IDs no formato definitivo), evitando que o frontend dependa de um shape específico do `json-server`.
+### Serviço de recomendação opcional
 
-Enquanto o backend não está pronto, a fake API continua sendo a única dependência de dados do frontend; a migração é incremental, serviço por serviço, sem exigir mudanças nas páginas ou componentes que os consomem.
+Para exercitar o endpoint backend de recomendações localmente, inicie o serviço em outro terminal:
+
+```bash
+cd recommendation-service
+npm start
+```
+
+Ele inicia na porta `4000` por padrão, com verificação de saúde em `/health`. Se usar outra URL, configure `RECOMMENDATION_SERVICE_URL` no ambiente do backend.
+
+## Implantação e variáveis de ambiente
+
+Configure frontend e backend como projetos separados na Vercel, apontando cada projeto para sua respectiva pasta (`frontend` e `backend`). Cadastre as variáveis nos ambientes de implantação da Vercel; não versionar arquivos `.env` nem segredos.
+
+| Aplicação | Variável | Uso |
+| --- | --- | --- |
+| Frontend | `NEXT_PUBLIC_API_URL` | URL base pública do backend implantado; sem sufixo `/api` |
+| Backend | `DATABASE_URL` | URL PostgreSQL do Supabase usada pelo Prisma |
+| Backend | `DIRECT_URL` | URL direta do PostgreSQL configurada para tarefas de migração pelo Prisma |
+| Backend | `JWT_SECRET` | Segredo obrigatório para assinar e verificar tokens |
+| Backend | `PORT` | Porta do servidor; opcional, padrão `3000` |
+| Backend | `RECOMMENDATION_SERVICE_URL` | URL do serviço de recomendação, somente se o endpoint backend de recomendações for usado |
+
+As alterações do schema e as migrações estão em `backend/prisma/`. Aplique as migrações antes de publicar uma versão do backend que dependa delas. A seed (`npm run db:seed`) destina-se a dados iniciais/de demonstração; revise o conteúdo antes de executá-la em qualquer banco compartilhado ou de produção.
+
+## API
+
+O backend registra as rotas diretamente na raiz:
+
+| Área | Prefixo |
+| --- | --- |
+| Autenticação | `/auth` |
+| Usuários e perfis | `/users` |
+| Artesãos | `/artisans` |
+| Produtos | `/products` |
+| Carrinho | `/cart` |
+| Finalização de compras | `/purchases` |
+| Pedidos | `/orders` e `/artisan/orders` |
+| Avaliações | `/reviews` |
+| Painel administrativo | `/admin/dashboard` |
+| Recomendações opcionais | `/recommendations` |
+| Swagger UI | `/docs` |
+
+A referência completa dos métodos, payloads, permissões e respostas está disponível em `/docs` na instância da API.
 
 ## Estrutura do repositório
 
-Organização alvo, a ser construída conforme os módulos forem implementados.
-
 ```text
-manoa/
-├── docker-compose.yml
-├── docs/                    # ficha e backlog SMART/MoSCoW
+.
 ├── backend/
-│   ├── prisma/              # schema, migrations, seed
+│   ├── prisma/                  # schema, migrações e seed
 │   └── src/
-│       ├── config/          # env e container (injeção de dependências)
-│       ├── shared/          # erros e event bus
-│       ├── domain/          # entidades, estados, ports
-│       ├── application/     # casos de uso e event handlers
-│       ├── infra/           # prisma, cache, fila, auth, pagamento, recomendação
-│       └── presentation/    # rotas, controllers, middlewares
-└── frontend/src/
-    ├── app/                 # rotas: (public), (buyer), (artisan), (admin)
-    ├── components/          # ui/ (shadcn) e compartilhados
-    ├── features/            # catalog, cart, orders, recommendations
-    └── lib/                 # api-client e utilidades
+│       ├── routes/              # endpoints Express
+│       ├── services/            # regras e coordenação dos fluxos
+│       ├── repositories/        # persistência via Prisma
+│       ├── entities/            # entidades do domínio
+│       ├── dto/                 # contratos de entrada
+│       └── middleware/          # autenticação e erros
+├── frontend/
+│   └── src/
+│       ├── app/                 # páginas e rotas Next.js
+│       ├── components/          # componentes compartilhados
+│       ├── hooks/               # estado e lógica de interface
+│       ├── services/            # chamadas à API
+│       ├── store/               # estado global
+│       └── types/               # tipos TypeScript
+├── recommendation-service/      # serviço opcional com Worker Threads
+├── docs/                        # ADRs e documentação técnica
+├── docs-fccpd/                  # relatório e evidências do serviço de recomendação
+└── docker-compose.yml           # PostgreSQL local
 ```
+
+## Comandos úteis
+
+```bash
+# Backend
+cd backend
+npm run build
+npm start
+npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:studio
+
+# Frontend
+cd frontend
+npm run lint
+npm run build
+
+# Benchmark do serviço opcional
+cd recommendation-service
+node src/benchmark.cjs
+```
+
+O frontend e o backend não definem atualmente um script `test` nos seus `package.json`.
+
+## Documentação adicional
+
+- [Backend: instalação, autenticação e endpoints](./backend/README.md)
+- [Arquitetura do serviço de recomendação](./recommendation-service/ARCHITECTURE.md)
+- [Benchmark do serviço de recomendação](./recommendation-service/benchmarks/README.md)
+- [ADRs e decisões de arquitetura](./docs/adr/)
 
 ## Convenções
 
-- **Branches:** `main` (produção), `develop` (integração), `feature/...`, `fix/...`, `hotfix/...`.
+- **Branches:** `main` para produção, `develop` para integração e branches `feature/...`, `fix/...` ou `hotfix/...`.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
-- **Pull Requests:** partem de `develop`, citam a história (ex.: `HU-C05`), têm pelo menos uma revisão e CI verde.
-
-## Estado atual
-
-Em fase de definição: ficha, backlog e arquitetura especificados. Próximas entregas: autenticação, catálogo, pedidos e recomendação, começando pelas histórias Must Have.
-
-## Fluxos do Sistema Implementados
-
-A aplicação web full-stack abrange o ciclo completo de exposição, venda e gestão do artesanato, dividida em fluxos de experiência adaptados para cada perfil de usuário:
-
-### 1. Fluxo do Artesão (Gestão e Catálogo)
-* **Cadastro e Perfil:** Criação de conta e gerenciamento do perfil do artesão com dados institucionais, biografia e localização.
-* **Gestão de Produtos:** Cadastro detalhado das peças, incluindo adição de imagens, preço e a técnica artesanal utilizada.
-* **Painel de Controle:** Visualização e acompanhamento dos pedidos recebidos e atualização do status dos itens disponíveis no catálogo.
-
-### 2. Fluxo do Comprador (Navegação e Compra)
-* **Vitrine e Busca:** Acesso à página principal de produtos com mecanismos de busca e filtros por categorias, técnicas e regiões.
-* **Perfil do Artesão e Detalhes:** Navegação dedicada para conhecer a história do artesão e ver o catálogo completo do produtor.
-* **Carrinho de Compras:** Adição, alteração de quantidades e remoção de produtos em tempo real.
-* **Checkout:** Finalização da compra.
+- **Pull Requests:** direcionar para `develop`, relacionar a história correspondente e incluir revisão.
