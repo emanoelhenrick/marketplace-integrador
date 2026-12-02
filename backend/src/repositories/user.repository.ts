@@ -182,6 +182,24 @@ export class UserRepository {
     });
   }
 
+  async findAccountProfileById(id: string) {
+    return prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        active: true,
+        avatarUrl: true,
+        phone: true,
+        cpf: true,
+        address: true,
+        createdAt: true,
+      },
+    });
+  }
+
   async findByEmail(email: string): Promise<UserEntity | null> {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });

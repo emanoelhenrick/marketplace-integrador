@@ -284,7 +284,10 @@ export const swaggerSpec = swaggerJsdoc({
           summary: "Consultar usuário autenticado",
           security: [{ bearerAuth: [] }],
           responses: {
-            200: { description: "Usuário autenticado" },
+            200: {
+              description:
+                "Dados cadastrais do usuário autenticado, incluindo endereço, telefone e CPF.",
+            },
             401: { $ref: "#/components/responses/Unauthorized" },
             403: { $ref: "#/components/responses/Forbidden" },
             500: { $ref: "#/components/responses/InternalServerError" },
