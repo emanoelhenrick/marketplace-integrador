@@ -1,6 +1,7 @@
-import { prisma } from "../prisma";
-import { BusinessError, NotFoundError } from "../errors/business-error";
+import { NotFoundError } from "../errors/business-error";
 import { ProductRepository } from "../repositories/product.repository";
+import { UserRepository } from "../repositories/user.repository";
+import { paginationQuerySchema } from "../validators/artisan.validator";
 
 export interface ArtisanFilters {
   craft?: string;
@@ -8,59 +9,18 @@ export interface ArtisanFilters {
   region?: string;
 }
 
-const PUBLIC_ARTISAN_SELECT = {
-  id: true,
-  name: true,
-  role: true,
-  active: true,
-  avatarUrl: true,
-  craft: true,
-  craftYears: true,
-  quote: true,
-  location: true,
-  polo: true,
-  region: true,
-  totalWorks: true,
-  culturalSeal: true,
-  bio: true,
-  culturalHistory: true,
-  techniques: true,
-  materials: true,
-  createdAt: true,
-} as const;
-
 export class ArtisanService {
-  constructor(private readonly productRepository = new ProductRepository()) {}
+  constructor(
+    private readonly productRepository = new ProductRepository(),
+    private readonly userRepository = new UserRepository()
+  ) {}
 
   async list(filters: ArtisanFilters = {}) {
-    return prisma.user.findMany({
-      where: {
-        role: "artisan",
-        active: true,
-        ...(filters.craft
-          ? { craft: { contains: filters.craft, mode: "insensitive" as const } }
-          : {}),
-        ...(filters.location
-          ? { location: { contains: filters.location, mode: "insensitive" as const } }
-          : {}),
-        ...(filters.region
-          ? { region: { contains: filters.region, mode: "insensitive" as const } }
-          : {}),
-      },
-      select: PUBLIC_ARTISAN_SELECT,
-      orderBy: { name: "asc" },
-    });
+    return this.userRepository.listActiveArtisans(filters);
   }
 
   async getById(artisanId: string) {
-    const artisan = await prisma.user.findFirst({
-      where: {
-        id: artisanId,
-        role: "artisan",
-        active: true,
-      },
-      select: PUBLIC_ARTISAN_SELECT,
-    });
+    const artisan = await this.userRepository.findActiveArtisanById(artisanId);
 
     if (!artisan) {
       throw new NotFoundError("Artesão não encontrado.");
@@ -76,8 +36,12 @@ export class ArtisanService {
   ) {
     await this.getById(artisanId);
 
-    const page = this.parsePositiveInteger(pageValue, 1);
-    const limit = Math.min(this.parsePositiveInteger(limitValue, 12), 24);
+    const pagination = paginationQuerySchema.parse({
+      page: pageValue,
+      limit: limitValue,
+    });
+    const page = pagination.page ? Number(pagination.page) : 1;
+    const limit = Math.min(pagination.limit ? Number(pagination.limit) : 12, 24);
     const skip = (page - 1) * limit;
     const { products, total } =
       await this.productRepository.findActiveByArtisanId(
@@ -112,18 +76,4 @@ export class ArtisanService {
     };
   }
 
-  private parsePositiveInteger(value: string | undefined, fallback: number) {
-    if (!value) {
-      return fallback;
-    }
-
-    const parsed = Number(value);
-    if (!Number.isInteger(parsed) || parsed < 1) {
-      throw new BusinessError(
-        "Página e limite devem ser números inteiros positivos."
-      );
-    }
-
-    return parsed;
-  }
 }

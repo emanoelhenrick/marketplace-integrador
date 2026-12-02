@@ -1,4 +1,3 @@
-import { prisma } from "../prisma";
 import { FinalizePurchaseDto } from "../dto/purchase.dto";
 import {
   BusinessError,
@@ -12,6 +11,9 @@ import { OrderRepository } from "../repositories/order.repository";
 import { OrderItemRepository } from "../repositories/order-item.repository";
 import { ProductRepository } from "../repositories/product.repository";
 import { UserRepository } from "../repositories/user.repository";
+import { CartRepository } from "../repositories/cart.repository";
+import { TransactionRepository } from "../repositories/transaction.repository";
+import { finalizePurchaseSchema } from "../validators/purchase.validator";
 import { randomInt } from "crypto";
 
 export class PurchaseService {
@@ -19,7 +21,9 @@ export class PurchaseService {
     private readonly productRepository = new ProductRepository(),
     private readonly orderRepository = new OrderRepository(),
     private readonly orderItemRepository = new OrderItemRepository(),
-    private readonly userRepository = new UserRepository()
+    private readonly userRepository = new UserRepository(),
+    private readonly cartRepository = new CartRepository(),
+    private readonly transactionRepository = new TransactionRepository()
   ) {}
 
   async finalizePurchase(
@@ -30,6 +34,8 @@ export class PurchaseService {
     if (buyer.role !== "client") {
       throw new ForbiddenError("Usuário sem permissão para finalizar compras.");
     }
+
+    const input = finalizePurchaseSchema.parse(data);
 
     if (idempotencyKey) {
       const previousOrder = await this.orderRepository.findByIdempotencyKey(
@@ -43,29 +49,12 @@ export class PurchaseService {
       }
     }
 
-    if (
-      data.paymentMethod !== undefined &&
-      !["pix", "credit_card", "boleto"].includes(data.paymentMethod)
-    ) {
-      throw new BusinessError("Forma de pagamento inválida.");
-    }
-
-    if (
-      data.shippingAddress !== undefined &&
-      (typeof data.shippingAddress !== "object" || data.shippingAddress === null)
-    ) {
-      throw new BusinessError("Endereço de entrega inválido.");
-    }
-
-    const providedItems = data?.items ?? [];
+    const providedItems = input.items ?? [];
     let items = providedItems;
     let sourcedFromCart = false;
 
     if (!Array.isArray(items) || items.length === 0) {
-      const cart = await prisma.cart.findUnique({
-        where: { userId: buyer.id },
-        include: { items: true },
-      });
+      const cart = await this.cartRepository.findWithItemsByUserId(buyer.id);
 
       if (!cart || cart.items.length === 0) {
         throw new BusinessError("Itens da compra são obrigatórios.");
@@ -81,14 +70,6 @@ export class PurchaseService {
     const parsedItems = items.map((item) => {
       const productId = Number(item.productId);
       const quantity = Number(item.quantity);
-
-      if (!Number.isInteger(productId) || productId <= 0) {
-        throw new NotFoundError("Produto não encontrado.");
-      }
-
-      if (!Number.isInteger(quantity) || quantity < 1) {
-        throw new BusinessError("A quantidade deve ser de no mínimo 1 unidade");
-      }
 
       return {
         productId,
@@ -136,11 +117,11 @@ export class PurchaseService {
 
     const buyerUser = await this.userRepository.findById(buyer.id);
 
-    return prisma.$transaction(async (tx) => {
+    return this.transactionRepository.execute(async (tx) => {
       const itemsToPersist: Array<{ product: ProductEntity; quantity: number }> = [];
 
       for (const { product, quantity } of validatedProducts) {
-        const currentProduct = await this.productRepository.findById(product.id, tx as any);
+        const currentProduct = await this.productRepository.findById(product.id, tx);
 
         if (!currentProduct) {
           throw new NotFoundError("Produto não encontrado.");
@@ -153,11 +134,11 @@ export class PurchaseService {
         const stockDecremented = await this.productRepository.decrementStock(
           product.id,
           quantity,
-          tx as any
+          tx
         );
 
         if (!stockDecremented) {
-          const latestProduct = await this.productRepository.findById(product.id, tx as any);
+          const latestProduct = await this.productRepository.findById(product.id, tx);
 
           if (!latestProduct) {
             throw new NotFoundError("Produto não encontrado.");
@@ -183,7 +164,9 @@ export class PurchaseService {
         0
       );
 
-      const orderId = await this.generateUniqueOrderId(tx);
+      const orderId = await this.generateUniqueOrderId((id) =>
+        this.orderRepository.existsById(id, tx)
+      );
 
       const order = await this.orderRepository.create(
         {
@@ -193,11 +176,11 @@ export class PurchaseService {
           customerEmail: buyer.email,
           status: "paid",
           totalAmount,
-          shippingAddress: data.shippingAddress,
-          paymentMethod: data.paymentMethod,
+          shippingAddress: input.shippingAddress,
+          paymentMethod: input.paymentMethod,
           idempotencyKey,
         },
-        tx as any
+        tx
       );
 
       for (const { product, quantity } of itemsToPersist) {
@@ -210,19 +193,19 @@ export class PurchaseService {
             packed: false,
             artisanId: product.artisanId,
           },
-          tx as any
+          tx
         );
 
       }
 
       if (sourcedFromCart) {
-        await tx.cart.deleteMany({ where: { userId: buyer.id } });
+        await this.cartRepository.deleteByUserId(buyer.id, tx);
       }
 
       return this.toResponse({
         ...order,
-        shippingAddress: data.shippingAddress ?? null,
-        paymentMethod: data.paymentMethod ?? null,
+        shippingAddress: input.shippingAddress ?? null,
+        paymentMethod: input.paymentMethod ?? null,
         items: itemsToPersist.map(({ product, quantity }) => ({
           productId: product.id,
           quantity,
@@ -256,10 +239,12 @@ export class PurchaseService {
     };
   }
 
-  private async generateUniqueOrderId(tx: any) {
+  private async generateUniqueOrderId(
+    orderExists: (id: string) => Promise<boolean>
+  ) {
     for (let attempt = 0; attempt < 100; attempt++) {
       const orderId = String(randomInt(100000, 1000000));
-      const existing = await tx.order.findUnique({ where: { id: orderId } });
+      const existing = await orderExists(orderId);
 
       if (!existing) {
         return orderId;
