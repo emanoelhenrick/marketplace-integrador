@@ -9,6 +9,9 @@ import { AuthHydrator } from "@/components/auth/auth-hydrator";
 export const metadata: Metadata = {
   title: "Manoa",
   description: "Artesanato Pernambucano",
+  icons: {
+    icon: "/assets/favicon.png",
+  },
 };
 
 export default function RootLayout({
