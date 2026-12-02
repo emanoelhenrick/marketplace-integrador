@@ -1,14 +1,16 @@
-import { coldStartFallback } from "@/lib/recommendations";
-import { productService } from "./productService";
+import { api } from "./api";
+import { ENDPOINTS } from "./endpoints";
 import type { RecommendationResponse } from "@/types/recommendation";
 
 export const recommendationService = {
-  /**
-   * O Swagger não tem endpoint de recomendações: as sugestões saem da vitrine
-   * (GET /products), ordenadas por avaliação e apenas com itens compráveis.
-   */
   async get(limit = 8): Promise<RecommendationResponse> {
-    const catalog = await productService.list();
-    return coldStartFallback(catalog, limit);
+    const { data } = await api.get<RecommendationResponse>(
+      ENDPOINTS.recommendations,
+      {
+        params: { limit },
+      }
+    );
+
+    return data;
   },
 };

@@ -1,12 +1,19 @@
 import type { Product } from "./product";
 
-export type RecommendationStrategy = "personalized" | "cold_start";
+export type RecommendationStrategy =
+  | "personalized"
+  | "cold_start"
+  | "content_based_tfidf";
 
 export interface RecommendationResponse {
   strategy: RecommendationStrategy;
   items: Product[];
+  metadata?: {
+    processed: number;
+    workers: number;
+    elapsedMs: number;
+  };
 }
-
 export type TrackedEventType = "impression" | "click";
 
 /**

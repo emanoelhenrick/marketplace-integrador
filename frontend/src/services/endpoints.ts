@@ -3,6 +3,7 @@ import type { Id } from "@/types/common";
 /** Rotas alinhadas ao Swagger do backend (http://localhost:3000/docs). */
 export const ENDPOINTS = {
   auth: { login: "/auth/login", register: "/auth/register", me: "/auth/me" },
+   recommendations: "/recommendations",
 
   products: {
     list: "/products",
