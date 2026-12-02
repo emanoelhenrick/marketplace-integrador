@@ -8,16 +8,22 @@ import { CartButton } from "@/components/navbar/_components/cart-button";
 import { NavLinks } from "@/components/navbar/_components/nav-links";
 import { ThemeToggle } from "@/components/navbar/_components/theme-toggle";
 import { UserMenu } from "@/components/navbar/_components/user-menu";
+import { useTheme } from "@/hooks/use-theme";
 
 export default function NavBar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { isDark } = useTheme();
   const closeMenu = () => setIsMenuOpen(false);
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-backdrop-filter:bg-background/75">
       <div className="flex items-center justify-between gap-4 py-3 px-4 sm:px-6 lg:px-20">
         <Link href="/" aria-label="Manoa — página inicial" onClick={closeMenu}>
-          <img src="/assets/logo.png" alt="Manoa" className="h-8 sm:h-10 w-auto rounded-md dark:bg-cru dark:px-2" />
+          <img
+            src={isDark ? "/assets/manoa-dark.png" : "/assets/manoa-light.png"}
+            alt="Manoa"
+            className="h-8 sm:h-10 w-auto rounded-md"
+          />
         </Link>
 
         <div className="hidden lg:flex items-center gap-6">
