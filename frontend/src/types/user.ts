@@ -9,6 +9,8 @@ export interface User {
   role: UserRole;
   avatarUrl?: string;
   phone?: string;
+  cpf?: string;
+  address?: Partial<RegisterAddress> | null;
   createdAt?: string;
   /** Conta desativada não consegue entrar, mas o histórico (pedidos, avaliações) é mantido. */
   active?: boolean;

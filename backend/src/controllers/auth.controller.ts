@@ -56,13 +56,12 @@ export class AuthController {
     }
   };
 
-  me = async (req: AuthenticatedRequest, res: Response) =>
-    res.json({
-      user: {
-        id: req.user?.id,
-        email: req.user?.email,
-        role: req.user?.role,
-        active: req.user?.active,
-      },
-    });
+  me = async (req: AuthenticatedRequest, res: Response) => {
+    const user = await this.authService.getCurrentUser(req.user!.id);
+    if (!user) {
+      throw new UnauthorizedError("Usuário autenticado não encontrado.");
+    }
+
+    return res.json({ user });
+  };
 }

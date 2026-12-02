@@ -7,6 +7,10 @@ import { UserRepository } from "../repositories/user.repository";
 export class AuthService {
   private userRepository = new UserRepository();
 
+  async getCurrentUser(id: string) {
+    return this.userRepository.findAccountProfileById(id);
+  }
+
   async register(data: {
     name: string;
     email: string;
