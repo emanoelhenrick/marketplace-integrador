@@ -63,7 +63,7 @@ flowchart LR
     API -->|Prisma| DB
 ```
 
-O backend e o banco conversam diretamente: não há Redis, cache Redis, broker nem fila persistente de jobs em segundo plano. O fechamento de compra é síncrono e usa uma transação do PostgreSQL para validar o estoque, atualizar a quantidade e persistir pedido e itens.
+O backend e o banco conversam diretamente. O fechamento de compra é síncrono e usa uma transação do PostgreSQL para validar o estoque, atualizar a quantidade e persistir pedido e itens.
 
 ## Funcionalidades
 
