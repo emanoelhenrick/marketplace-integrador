@@ -297,3 +297,8 @@ O frontend e o backend não definem atualmente um script `test` nos seus `packag
 - **Branches:** `main` para produção, `develop` para integração e branches `feature/...`, `fix/...` ou `hotfix/...`.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
 - **Pull Requests:** direcionar para `develop`, relacionar a história correspondente e incluir revisão.
+
+## Vídeo Demonstrativo 
+
+https://drive.google.com/file/d/1sGFRCWgpoDdhikiaoDKkaWpmd1vjF8xN/view?usp=sharing  
+
