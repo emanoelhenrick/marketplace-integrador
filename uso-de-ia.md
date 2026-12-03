@@ -27,6 +27,7 @@ As sugestões fornecidas pelas ferramentas foram analisadas pela integrante resp
 | Gemini | Geração de dados fictícios para validação dos resultados esperados | Raiele Leite |
 | Claude | Criação e ajuste de hooks para gerenciamento de estado e lógica reutilizável | Raiele Leite |
 | Gemini | Identificação, análise e apoio na correção de bugs no código | Raiele Leite |
+| Gemini | Estruturação da documentação de ADR, simulação de cenários de refatoração de código (não refatorado) e interpretação dos requisitos e critérios de avaliação do projeto de IA Aplicada  | Jennifer Zeferino |
 
 
 ## 3. Registro dos principais usos
@@ -36,6 +37,8 @@ As sugestões fornecidas pelas ferramentas foram analisadas pela integrante resp
 | 21/09/2026 | Gemini | Geração de massa de dados fictícios (mock data) para simulação e validação dos resultados esperados do sistema | Módulo de testes e validação dos resultados esperados | Sim | Os dados gerados foram conferidos pela integrante para garantir consistência de formato e adequação aos cenários de teste antes da execução |
 | 03/10/2026 | Claude | Estruturação de hooks customizados e refatoração de dependências para evitar re-renderizações desnecessárias e efeitos colaterais | Frontend, hooks e gerenciamento de estado | Sim | O comportamento dos hooks e o ciclo de vida dos componentes foram verificados pela integrante em ambiente local antes do merge |
 | 10/10/2026 | Gemini | Análise de mensagens de erro, depuração de código e sugestão de ajustes para resolução de falhas de execução | Código-fonte e correção de bugs | Sim | As correções sugeridas foram testadas e validadas pela integrante em ambiente de desenvolvimento antes da integração final |
+| 10/11/2026 | Gemini | Estruturação do formato dos documentos de decisão arquitetural (ADRs) e simulação dos impactos de uma possível refatoração na lógica de negócio | Documentação arquitetural (ADRs) e análise de refatoração do código | Parcialmente | A estrutura dos ADRs foi revisada e adotada na documentação; após analisar a simulação, a equipe decidiu manter a lógica atual sem refatorar |
+| 14/11/2026 | Gemini | Interpretação e detalhamento das instruções, entregáveis e critérios técnicos exigidos para a avaliação | Planejamento da entrega, roteiro de apresentação e checklist de requisitos | Sim | Os pontos levantados foram conferidos com o enunciado oficial da avaliação para orientar a entrega final |
 | 15/11/2026 | ChatGPT | Análise do projeto em comparação com os requisitos da Avaliação 2, identificando funcionalidades existentes e pendências de integração | Projeto inteiro, diagnóstico técnico | Parcialmente | A equipe utilizou a análise como referência para definir as atividades necessárias e conferir os recursos já implementados |
 | 20/11/2026 | ChatGPT | Apoio à integração do frontend com o endpoint GET /recommendations, substituindo a utilização exclusiva do fallback local pela consulta à API do backend | Frontend, services e consumo de API | Sim | A integrante aplicou as alterações e verificou o funcionamento das requisições no navegador e no backend |
 | 02/12/2026 | ChatGPT | Ajustes nos tipos TypeScript para reconhecer a estratégia content_based_tfidf e os metadados retornados pelo serviço de recomendação | Frontend, tipagem TypeScript | Sim | A alteração foi revisada e validada com o comando npx tsc --noEmit |
