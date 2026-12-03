@@ -28,7 +28,7 @@ As sugestões fornecidas pelas ferramentas foram analisadas pela integrante resp
 | Claude | Criação e ajuste de hooks para gerenciamento de estado e lógica reutilizável | Raiele Leite |
 | Gemini | Identificação, análise e apoio na correção de bugs no código | Raiele Leite |
 | Gemini | Estruturação da documentação de ADR, simulação de cenários de refatoração de código (não refatorado) e interpretação dos requisitos e critérios de avaliação do projeto de IA Aplicada  | Jennifer Zeferino |
-
+| Claude | Code review de services e análise de consultas e acesso ao banco de dados via Prisma  | Emanoel Henrick |
 
 ## 3. Registro dos principais usos
 
@@ -42,6 +42,7 @@ As sugestões fornecidas pelas ferramentas foram analisadas pela integrante resp
 | 15/11/2026 | ChatGPT | Análise do projeto em comparação com os requisitos da Avaliação 2, identificando funcionalidades existentes e pendências de integração | Projeto inteiro, diagnóstico técnico | Parcialmente | A equipe utilizou a análise como referência para definir as atividades necessárias e conferir os recursos já implementados |
 | 20/11/2026 | ChatGPT | Apoio à integração do frontend com o endpoint GET /recommendations, substituindo a utilização exclusiva do fallback local pela consulta à API do backend | Frontend, services e consumo de API | Sim | A integrante aplicou as alterações e verificou o funcionamento das requisições no navegador e no backend |
 | 02/12/2026 | ChatGPT | Ajustes nos tipos TypeScript para reconhecer a estratégia content_based_tfidf e os metadados retornados pelo serviço de recomendação | Frontend, tipagem TypeScript | Sim | A alteração foi revisada e validada com o comando npx tsc --noEmit |
+| 02/12/2026 | Claude | Revisão de código (code review) de alguns services do backend, analisando boas práticas, tratamento de erros e otimização nas consultas de acesso ao Prisma | Backend, camada de services e acesso ao banco de dados (Prisma) | Parcialmente | O integrante avaliou os apontamentos sugeridos, aplicou alguns ajustes que considerou pertinentes nos services e testou as operações no banco de dados |
 | 02/12/2026 | ChatGPT | Ajuste da interface de recomendações para identificar corretamente as recomendações baseadas em conteúdo, mantendo o fallback local | Frontend, componente de recomendações | Sim | A equipe conferiu a exibição dos produtos e os textos apresentados na interface |
 | 02/12/2026 | Claude | Apoio à depuração e identificação de erros encontrados durante o desenvolvimento | Código-fonte e ambiente de desenvolvimento | Parcialmente | As mensagens de erro e sugestões foram analisadas antes de qualquer correção ser aplicada |
 
