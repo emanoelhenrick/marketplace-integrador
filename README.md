@@ -298,6 +298,10 @@ O frontend e o backend não definem atualmente um script `test` nos seus `packag
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
 - **Pull Requests:** direcionar para `develop`, relacionar a história correspondente e incluir revisão.
 
+## Trello (Controle de Atividades e Entregas)
+
+Link do Trello: https://trello.com/b/0w7zzyix/manoa-marketplace-integrador
+
 ## Vídeo Demonstrativo 
 
 https://drive.google.com/file/d/1sGFRCWgpoDdhikiaoDKkaWpmd1vjF8xN/view?usp=sharing  
