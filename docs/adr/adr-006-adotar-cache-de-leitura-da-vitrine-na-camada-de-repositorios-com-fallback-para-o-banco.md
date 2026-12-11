@@ -1,6 +1,6 @@
 # ADR-006: Adotar cache de leitura da vitrine na camada de repositórios com fallback para o banco
 
-- **Status:** Proposta
+- **Status:** Aceita (implementada em 2026-12-11; ver "Implementação")
 - **Data:** 2026-11-30
 - **Autor:** JOSE LEANDRO VENTURA ROCHA DA SILVA (jlvrs@cesar.school)
 - **Turma:** Embarque (segundas)
@@ -51,6 +51,23 @@ Módulos afetados: backend/src/repositories/product.repository.ts, backend/src/r
 ## Verificação
 
 - **Teste do cenário:** Teste de carga (autocannon ou k6) com 200 conexões simultâneas em GET /products e cache aquecido: verifica-se p95 < 300 ms e taxa de acerto ≥ 80%. Em seguida, com o Redis parado (docker compose stop), repete-se a carga: verifica-se 0 respostas 5xx causadas pelo cache e p95 < 800 ms. Um teste de integração complementar edita o preço de um produto e confirma que a leitura seguinte já retorna o valor novo, sem esperar o TTL.
+
+## Implementação
+
+O cache foi implementado com dois ajustes em relação à proposta original:
+
+1. **Camada:** o Cache-Aside ficou na camada de **serviços** (`ProductService.listCached`, `ProductService.getPublicByIdCached` e `DashboardService.getIndicatorsCached`), e não num `CachedProductRepository`. Assim o controller recebe o resultado do cache (`HIT`, `MISS` ou `BYPASS`) e o expõe no header `X-Cache`, que serve de evidência na aba Network. A invalidação também fica nos serviços, que já concentram as escritas (ADR-004 e ADR-005).
+2. **Provedor:** Redis quando `REDIS_URL` está configurada e, sem ela, cache em memória do processo, que era a alternativa de contingência listada acima. O cache pode ser desligado com `CACHE_ENABLED=false`.
+
+| Ponto | Chave | Invalidado por |
+| --- | --- | --- |
+| Vitrine, busca e filtros (`GET /products`) | `products:list:{filtros}` | criação, edição, status e estoque de produto; compra; avaliação; ativar ou desativar usuário |
+| Detalhe do produto (`GET /products/{id}`) | `products:detail:{id}` | idem |
+| Indicadores do admin (`GET /admin/dashboard`) | `dashboard:indicators:{período}` | os mesmos casos, mais mudança de status de pedido e conclusão de tarefas da fila |
+
+Arquivos: `backend/src/config/cache.ts`, `backend/src/utils/cache-response.ts`, `backend/src/services/product.service.ts`, `backend/src/services/dashboard.service.ts`.
+
+**Verificação realizada:** `npm test` (testes unitários de HIT/MISS, TTL, invalidação por prefixo e fallback quando o provedor falha) e `npm run verify:cache-async` (de ponta a ponta contra a API). Com o Redis parado, a API continuou respondendo HTTP 200 com `X-Cache: BYPASS`.
 
 ---
 

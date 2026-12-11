@@ -10,6 +10,7 @@ import {
   validateUpdateProduct,
 } from "../validators/product.validator";
 import { reviewDetailsSchema } from "../validators/review.validator";
+import { sendWithCacheStatus } from "../utils/cache-response";
 
 export class ProductController {
   constructor(
@@ -18,7 +19,7 @@ export class ProductController {
   ) {}
 
   list = async (req: Request, res: Response) =>
-    res.status(200).json(await this.productService.list(req.query));
+    sendWithCacheStatus(res, await this.productService.listCached(req.query));
 
   listMine = async (req: AuthenticatedRequest, res: Response) =>
     res.status(200).json(await this.productService.listByArtisan(req.user!));
@@ -43,7 +44,7 @@ export class ProductController {
 
   getById = async (req: Request, res: Response) => {
     const { id } = productIdParamsSchema.parse(req.params);
-    return res.status(200).json(await this.productService.getPublicById(id));
+    return sendWithCacheStatus(res, await this.productService.getPublicByIdCached(id));
   };
 
   update = async (req: AuthenticatedRequest, res: Response) => {

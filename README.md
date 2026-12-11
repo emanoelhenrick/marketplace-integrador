@@ -80,6 +80,7 @@ O backend e o banco conversam diretamente. O fechamento de compra é síncrono e
 - **Comprador:** navegação e busca no catálogo, filtros, perfil de artesãos, carrinho persistido, checkout simulado, histórico de pedidos e avaliações.
 - **Artesão:** perfil e catálogo próprios, cadastro e edição de produtos, controle de estoque e acompanhamento de pedidos.
 - **Administrador:** gestão de usuários e painel com indicadores.
+- **Notificações (assíncronas):** comprador e artesão recebem avisos de pedido criado e de mudança de status no sino da barra de navegação.
 - **Recomendações:** a página de produto exibe "Sugestões baseadas nas características dos produtos", obtidas em `GET /recommendations`. O backend envia o catálogo ativo ao `recommendation-service`, que ordena as peças por TF-IDF e similaridade de cosseno. Se o serviço não responder, o frontend usa um fallback local (peças com estoque e melhores avaliações).
 
 ## Stack e arquitetura
@@ -90,6 +91,8 @@ O backend e o banco conversam diretamente. O fechamento de compra é síncrono e
 | Backend | Node.js, TypeScript, Express | Rotas REST, autenticação JWT, regras de negócio e validação |
 | Persistência | Prisma ORM, PostgreSQL no Supabase | Usuários, produtos, carrinhos, pedidos e avaliações |
 | Recomendação | Node.js, Worker Threads, TF-IDF (Render) | Cálculo das sugestões de produtos consumidas pela API |
+| Cache | Redis (ioredis) ou memória | Cache de leitura da vitrine, do detalhe do produto e dos indicadores do admin |
+| Assíncrono | Fila `jobs` no PostgreSQL (padrão Outbox) | Notificações de pedido geradas fora do ciclo da requisição |
 | Documentação da API | Swagger / OpenAPI | Referência interativa dos endpoints |
 
 O backend usa camadas de **rotas → serviços → repositórios**, com entidades, DTOs e middlewares compartilhados. O Prisma executa as operações de persistência e as transações do checkout. A autenticação usa JWT enviado no header `Authorization: Bearer <token>`.
@@ -107,6 +110,65 @@ Fluxo da recomendação:
 
 A URL do serviço é configurada em `RECOMMENDATION_SERVICE_URL`; sem ela, o backend tenta `http://localhost:4000`.
 
+## Cache
+
+**Onde:** `GET /products` (vitrine, busca e filtros), `GET /products/{id}` (detalhe) e `GET /admin/dashboard` (indicadores).
+
+**Por quê:** são as leituras mais frequentes da aplicação e mudam pouco. A vitrine é carregada em todas as visitas, e os indicadores do painel são agregações pesadas (somas, contagens e rankings sobre todos os pedidos).
+
+**Como funciona:** padrão Cache-Aside em `backend/src/config/cache.ts`.
+- Cada combinação de filtros gera uma chave própria (`products:list:{...}`).
+- O TTL é de 60 s (`CACHE_TTL_SECONDS`).
+- O cache é invalidado imediatamente após qualquer escrita que afete os dados: produto criado ou editado, mudança de estoque ou status, compra, avaliação, ativação de usuário ou mudança de status de pedido.
+- Com `REDIS_URL` usa Redis; sem ela, memória do processo.
+- Se o Redis cair, a API consulta o banco direto e continua respondendo.
+- Toda resposta traz o header **`X-Cache: HIT | MISS | BYPASS`**, visível na aba Network.
+
+Decisão registrada no [ADR-006](./docs/adr/adr-006-adotar-cache-de-leitura-da-vitrine-na-camada-de-repositorios-com-fallback-para-o-banco.md).
+
+## Processamento assíncrono
+
+**O que:** notificações de **pedido criado** (para o comprador e para cada artesão, só com as peças dele) e de **mudança de status** (para o comprador).
+
+**Como funciona:**
+
+```mermaid
+sequenceDiagram
+    participant C as Comprador
+    participant API as API (checkout)
+    participant DB as PostgreSQL
+    participant W as Processador da fila
+    C->>API: POST /purchases/finalize
+    API->>DB: transação: pedido + baixa de estoque + job "order.created"
+    API-->>C: 201 Created (sem esperar notificações)
+    API->>W: dispara em segundo plano (waitUntil / worker)
+    W->>DB: reserva job (FOR UPDATE SKIP LOCKED)
+    W->>DB: transação: cria notificações + marca job "done"
+    Note over W,DB: em caso de falha, retry com backoff (até 5 tentativas)
+```
+
+- A tarefa é gravada **na mesma transação** do pedido (padrão Outbox): compra desfeita não gera notificação, e compra confirmada sempre gera.
+- Localmente, um worker em `server.ts` consulta a fila a cada 5 s. Na Vercel, o processamento roda logo após a resposta via `waitUntil`, e o admin pode forçá-lo com `POST /admin/jobs/process`.
+- O frontend mostra as notificações no sino da navbar (`GET /notifications`, atualizado a cada 20 s).
+- A situação da fila fica em `GET /admin/jobs` (contagem por status, tentativas e erros).
+
+Decisão registrada no [ADR-007](./docs/adr/adr-007-processar-notificacoes-de-pedido-de-forma-assincrona-com-fila-outbox-no-postgresql.md).
+
+## Testes
+
+```bash
+cd backend
+npm test                      # testes unitários (cache e montagem das notificações)
+npm run verify:cache-async    # verificação de ponta a ponta contra a API local
+npm run verify:cache-async -- https://marketplace-integrador-backend.vercel.app   # contra produção
+```
+
+`verify:cache-async` usa os usuários da seed e **cria um pedido real de 1 unidade**. Ele confere:
+- `HIT` na segunda leitura da vitrine, do detalhe e do dashboard;
+- `MISS` e estoque atualizado depois da compra;
+- a notificação do pedido entregue ao comprador;
+- a tarefa da fila em `done`.
+
 ## Executar localmente
 
 ### Requisitos
@@ -119,10 +181,10 @@ A URL do serviço é configurada em `RECOMMENDATION_SERVICE_URL`; sem ela, o bac
 Na raiz do repositório:
 
 ```bash
-docker compose up -d postgres
+docker compose up -d postgres redis
 ```
 
-O Compose disponibiliza PostgreSQL em `localhost:5432`, com o banco `marketplace_integrador`. Para usar outro banco, configure as URLs correspondentes no backend.
+O Compose disponibiliza PostgreSQL em `localhost:5432`, com o banco `marketplace_integrador`, e Redis em `localhost:6379`. O Redis é opcional: sem ele, o cache funciona em memória. Para usar outro banco, configure as URLs correspondentes no backend.
 
 ### 2. Configurar e iniciar o backend
 
@@ -134,6 +196,7 @@ DATABASE_URL="postgresql://postgres:postgres@localhost:5432/marketplace_integrad
 DIRECT_URL="postgresql://postgres:postgres@localhost:5432/marketplace_integrador?schema=public"
 JWT_SECRET="substitua-por-um-segredo-longo-e-aleatorio"
 RECOMMENDATION_SERVICE_URL="http://localhost:4000"
+REDIS_URL="redis://localhost:6379"
 ```
 
 `JWT_SECRET` é obrigatório. `DATABASE_URL` é a conexão usada pelo Prisma; `DIRECT_URL` é a conexão direta configurada no schema para operações de migração. Em produção, use os valores de conexão do Supabase, sem reutilizar as credenciais locais.
@@ -191,8 +254,17 @@ Configure frontend e backend como projetos separados na Vercel, apontando cada p
 | Backend | `JWT_SECRET` | Segredo obrigatório para assinar e verificar tokens |
 | Backend | `PORT` | Porta do servidor; opcional, padrão `3000` |
 | Backend | `RECOMMENDATION_SERVICE_URL` | URL pública do serviço de recomendação no Render, sem barra final |
+| Backend | `REDIS_URL` | Opcional. URL do Redis (ex.: Upstash, plano gratuito). Sem ela, cache em memória |
+| Backend | `CACHE_ENABLED` / `CACHE_TTL_SECONDS` | Opcionais. Liga ou desliga o cache (padrão `true`) e define o TTL (padrão `60`) |
+| Backend | `JOB_WORKER_ENABLED` / `JOB_POLL_INTERVAL_MS` | Opcionais. Worker contínuo da fila fora da Vercel (padrão `true`, a cada `5000` ms) |
 
-As alterações do schema e as migrações estão em `backend/prisma/`. Aplique as migrações antes de publicar uma versão do backend que dependa delas. A seed (`npm run db:seed`) destina-se a dados iniciais/de demonstração; revise o conteúdo antes de executá-la em qualquer banco compartilhado ou de produção.
+As alterações do schema e as migrações estão em `backend/prisma/`.
+
+**Migrações automáticas no deploy:** o script `build` do backend roda `prisma generate && prisma migrate deploy && tsc`. A cada deploy, a Vercel aplica as migrações pendentes no Supabase antes de compilar, usando as variáveis `DATABASE_URL` e `DIRECT_URL` já cadastradas no projeto. As migrações do projeto só adicionam estruturas, e o `migrate deploy` aplica cada uma apenas uma vez.
+
+- Se o banco não estiver acessível durante o build (por exemplo, `DIRECT_URL` ausente ou conexão recusada), o build falha e a Vercel **mantém a versão anterior no ar**. Nesse caso, confira se `DIRECT_URL` usa a URL do **Session pooler** do Supabase (Project → Connect), que aceita conexões IPv4. Outra saída é rodar `npx prisma migrate deploy` manualmente, com o `.env` apontando para o Supabase.
+- Se as variáveis de **Preview** apontarem para o mesmo banco de produção, os deploys de preview também aplicam as migrações.
+- Para compilar sem acessar o banco (por exemplo, numa máquina sem o Postgres rodando), use `npm run build:no-migrate`. A seed (`npm run db:seed`) destina-se a dados iniciais/de demonstração; revise o conteúdo antes de executá-la em qualquer banco compartilhado ou de produção.
 
 ## API
 
@@ -208,7 +280,8 @@ O backend registra as rotas diretamente na raiz:
 | Finalização de compras | `/purchases` |
 | Pedidos | `/orders` e `/artisan/orders` |
 | Avaliações | `/reviews` |
-| Painel administrativo | `/admin/dashboard` |
+| Painel administrativo | `/admin/dashboard` e `/admin/jobs` |
+| Notificações | `/notifications` |
 | Recomendações | `/recommendations` |
 | Swagger UI | `/docs` |
 
@@ -247,7 +320,12 @@ Resposta resumida de `/recommendations`:
 │       ├── repositories/        # persistência via Prisma
 │       ├── entities/            # entidades do domínio
 │       ├── dto/                 # contratos de entrada
-│       └── middleware/          # autenticação e erros
+│       ├── middleware/          # autenticação e erros
+│       ├── config/              # auth, cache (Redis/memória) e Swagger
+│       ├── jobs/                # montagem das notificações da fila
+│       └── utils/               # header X-Cache e execução em segundo plano
+│   ├── scripts/                 # verificação de ponta a ponta (cache + fila)
+│   └── tests/                   # testes unitários (node:test)
 ├── frontend/
 │   └── src/
 │       ├── app/                 # páginas e rotas Next.js
@@ -283,7 +361,7 @@ cd recommendation-service
 node src/benchmark.cjs
 ```
 
-O frontend e o backend não definem atualmente um script `test` nos seus `package.json`.
+O backend tem testes unitários (`npm test`) e uma verificação de ponta a ponta do cache e da fila (`npm run verify:cache-async`). Veja a seção [Testes](#testes).
 
 ## Documentação adicional
 

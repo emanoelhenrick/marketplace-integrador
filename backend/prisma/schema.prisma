@@ -1,5 +1,5 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
@@ -13,6 +13,13 @@ enum UserRole {
   client
   artisan
   admin
+}
+
+enum JobStatus {
+  pending
+  processing
+  done
+  failed
 }
 
 enum OrderStatus {
@@ -51,11 +58,12 @@ model User {
   materials       String[] @default([])
   address         Json?
 
-  orders       Order[]
-  artisanItems OrderItem[] @relation("OrderItemArtisan")
-  products     Product[]   @relation("ProductArtisan")
-  reviews      Review[]
-  cart         Cart?
+  orders        Order[]
+  artisanItems  OrderItem[]    @relation("OrderItemArtisan")
+  products      Product[]      @relation("ProductArtisan")
+  reviews       Review[]
+  cart          Cart?
+  notifications Notification[]
 
   @@map("users")
 }
@@ -168,4 +176,39 @@ model CartItem {
 
   @@unique([cartId, productId])
   @@map("cart_items")
+}
+
+/// Fila de tarefas assíncronas (padrão Outbox): gravada na mesma transação
+/// do pedido e consumida por um processador fora do ciclo da requisição.
+model Job {
+  id          String    @id @default(uuid())
+  type        String
+  payload     Json
+  status      JobStatus @default(pending)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  lastError   String?
+  runAt       DateTime  @default(now())
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, runAt])
+  @@map("jobs")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  orderId   String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@map("notifications")
 }
