@@ -5,7 +5,7 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "prisma generate && prisma migrate deploy && tsc",
+    "build": "prisma generate && node scripts/migrate-on-deploy.cjs && tsc",
     "start": "node dist/server.js",
     "db:seed": "tsx prisma/seed.ts",
     "prisma:generate": "prisma generate",

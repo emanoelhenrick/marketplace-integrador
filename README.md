@@ -260,10 +260,9 @@ Configure frontend e backend como projetos separados na Vercel, apontando cada p
 
 As alterações do schema e as migrações estão em `backend/prisma/`.
 
-**Migrações automáticas no deploy:** o script `build` do backend roda `prisma generate && prisma migrate deploy && tsc`. A cada deploy, a Vercel aplica as migrações pendentes no Supabase antes de compilar, usando as variáveis `DATABASE_URL` e `DIRECT_URL` já cadastradas no projeto. As migrações do projeto só adicionam estruturas, e o `migrate deploy` aplica cada uma apenas uma vez.
+**Migrações automáticas no deploy:** o script `build` do backend roda `backend/scripts/migrate-on-deploy.cjs` entre o `prisma generate` e o `tsc`. No deploy de **produção**, a Vercel aplica as migrações pendentes no Supabase (`prisma migrate deploy`) antes de compilar, usando as variáveis `DATABASE_URL` e `DIRECT_URL` já cadastradas no projeto. Nos deploys de **Preview** (os de pull request), a etapa é pulada, porque previews não devem alterar o banco de produção. As migrações do projeto só adicionam estruturas, e o `migrate deploy` aplica cada uma apenas uma vez.
 
 - Se o banco não estiver acessível durante o build (por exemplo, `DIRECT_URL` ausente ou conexão recusada), o build falha e a Vercel **mantém a versão anterior no ar**. Nesse caso, confira se `DIRECT_URL` usa a URL do **Session pooler** do Supabase (Project → Connect), que aceita conexões IPv4. Outra saída é rodar `npx prisma migrate deploy` manualmente, com o `.env` apontando para o Supabase.
-- Se as variáveis de **Preview** apontarem para o mesmo banco de produção, os deploys de preview também aplicam as migrações.
 - Para compilar sem acessar o banco (por exemplo, numa máquina sem o Postgres rodando), use `npm run build:no-migrate`. A seed (`npm run db:seed`) destina-se a dados iniciais/de demonstração; revise o conteúdo antes de executá-la em qualquer banco compartilhado ou de produção.
 
 ## API
