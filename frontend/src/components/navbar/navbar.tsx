@@ -6,7 +6,6 @@ import { Menu, X } from "lucide-react";
 
 import { CartButton } from "@/components/navbar/_components/cart-button";
 import { NavLinks } from "@/components/navbar/_components/nav-links";
-import { NotificationBell } from "@/components/navbar/_components/notification-bell";
 import { ThemeToggle } from "@/components/navbar/_components/theme-toggle";
 import { UserMenu } from "@/components/navbar/_components/user-menu";
 import { useTheme } from "@/hooks/use-theme";
@@ -30,14 +29,12 @@ export default function NavBar() {
         <div className="hidden lg:flex items-center gap-6">
           <NavLinks />
           <CartButton />
-          <NotificationBell />
           <ThemeToggle />
           <UserMenu />
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2 lg:hidden">
           <CartButton variant="icon" onNavigate={closeMenu} />
-          <NotificationBell />
           <ThemeToggle />
           <UserMenu iconClassName="w-6 h-6 sm:w-7 sm:h-7 text-brand-strong" />
           <button

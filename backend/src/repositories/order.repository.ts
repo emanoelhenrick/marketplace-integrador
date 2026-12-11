@@ -118,16 +118,6 @@ export class OrderRepository {
     return order ? this.toEntity(order) : null;
   }
 
-  /** Pedido com itens e nome dos produtos — usado pelas tarefas assíncronas de notificação. */
-  async findForNotification(id: string, client: PrismaClientOrTransaction = prisma) {
-    return client.order.findUnique({
-      where: { id },
-      include: {
-        items: { include: { product: { select: { name: true } } } },
-      },
-    });
-  }
-
   async existsById(
     id: string,
     client: PrismaClientOrTransaction = prisma

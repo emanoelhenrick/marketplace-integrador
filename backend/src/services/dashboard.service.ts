@@ -1,17 +1,8 @@
 import { DashboardRepository } from "../repositories/dashboard.repository";
 import { dashboardPeriodSchema } from "../validators/dashboard.validator";
-import { CACHE_KEYS, cache } from "../config/cache";
 
 export class DashboardService {
   constructor(private readonly dashboardRepository = new DashboardRepository()) {}
-
-  /** Indicadores do painel admin com cache (agregações pesadas, consultadas com frequência). */
-  async getIndicatorsCached(period?: { startDate?: string; endDate?: string }) {
-    const validatedPeriod = dashboardPeriodSchema.parse(period ?? {});
-    return cache.getOrSet(CACHE_KEYS.dashboardIndicators(validatedPeriod), () =>
-      this.getIndicators(validatedPeriod)
-    );
-  }
 
   async getIndicators(period?: { startDate?: string; endDate?: string }) {
     const { start, end } = this.validatePeriod(period);

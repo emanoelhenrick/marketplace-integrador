@@ -1,7 +1,3 @@
-import { JobRepository } from "../repositories/job.repository";
-import { JOB_TYPES, jobProcessor } from "./job-processor.service";
-import { CACHE_KEYS, cache } from "../config/cache";
-import { runInBackground } from "../utils/background";
 import { ForbiddenError, NotFoundError } from "../errors/business-error";
 import { UpdateArtisanOrderStatusDto } from "../dto/artisan-order.dto";
 import {
@@ -11,10 +7,7 @@ import {
 import { updateArtisanOrderStatusSchema } from "../validators/artisan-order.validator";
 
 export class ArtisanOrderService {
-  constructor(
-    private readonly orderRepository = new OrderRepository(),
-    private readonly jobRepository = new JobRepository()
-  ) {}
+  constructor(private readonly orderRepository = new OrderRepository()) {}
 
   async list(artisan: { id: string; email: string; role: string }) {
     this.ensureArtisan(artisan.role);
@@ -65,13 +58,6 @@ export class ArtisanOrderService {
 
     const { status } = updateArtisanOrderStatusSchema.parse(data);
     const updated = await this.orderRepository.update(orderId, { status });
-
-    await this.jobRepository.enqueue(JOB_TYPES.orderStatusChanged, {
-      orderId,
-      status: updated.status,
-    });
-    await cache.invalidate(CACHE_KEYS.dashboard);
-    runInBackground("notificar mudança de status", () => jobProcessor.drain());
 
     return {
       ...this.toResponse(order),
