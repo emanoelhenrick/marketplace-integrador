@@ -306,3 +306,6 @@ Link do Trello: https://trello.com/b/0w7zzyix/manoa-marketplace-integrador
 
 https://drive.google.com/file/d/1sGFRCWgpoDdhikiaoDKkaWpmd1vjF8xN/view?usp=sharing  
 
+## Apresentação do Pitch (Slides)
+https://docs.google.com/presentation/d/1MjRjPbQ7PuAbSE9-8_CPqcn1uqYB5rZ8VHPrwk5078o/edit?usp=sharing
+
