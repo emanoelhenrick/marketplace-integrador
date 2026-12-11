@@ -13,10 +13,12 @@ import docsRoutes from "./routes/docs.routes";
 import artisanRoutes from "./routes/artisan.routes";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 import recommendationRoutes from "./routes/recommendation.routes";
+import notificationRoutes from "./routes/notification.routes";
+import jobRoutes from "./routes/job.routes";
 
 const app: Application = express();
 
-app.use(cors());
+app.use(cors({ exposedHeaders: ["X-Cache"] }));
 app.use(express.json());
 
 app.get("/", (req, res) => {
@@ -33,6 +35,8 @@ app.use("/artisan/orders", artisanOrderRoutes);
 app.use("/reviews", reviewRoutes);
 app.use("/cart", cartRoutes);
 app.use("/admin/dashboard", dashboardRoutes);
+app.use("/admin/jobs", jobRoutes);
+app.use("/notifications", notificationRoutes);
 app.use("/artisans", artisanRoutes);
 app.use("/docs", docsRoutes);
 app.use(notFoundHandler);

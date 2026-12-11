@@ -22,6 +22,7 @@ import {
   requiredProductLocationSchema,
 } from "../validators/product.validator";
 import { imageUploadSchema } from "../validators/image-upload.validator";
+import { CACHE_KEYS, cache, invalidateCatalogCache } from "../config/cache";
 
 export class ProductService {
   constructor(
@@ -77,6 +78,8 @@ export class ProductService {
       active: true,
     });
 
+    await invalidateCatalogCache();
+
     return {
       id: product.id,
       name: product.name,
@@ -121,6 +124,20 @@ export class ProductService {
       active: product.active,
       available: this.isAvailable(product.quantity, product.active),
     }));
+  }
+
+  /** Vitrine, busca e filtros com cache de leitura (uma chave por combinação de filtros). */
+  async listCached(query: unknown) {
+    const filters = validateProductFilters(query);
+    return cache.getOrSet(CACHE_KEYS.productList(filters), () => this.list(filters));
+  }
+
+  /** Detalhe público do produto com cache de leitura. Produto inexistente não é cacheado. */
+  async getPublicByIdCached(productId: string) {
+    const parsedProductId = productIdSchema.parse(productId);
+    return cache.getOrSet(CACHE_KEYS.productDetail(parsedProductId), () =>
+      this.getPublicById(productId)
+    );
   }
 
   async list(query: unknown) {
@@ -335,6 +352,8 @@ export class ProductService {
         "Você não tem permissão para alterar este produto."
       );
     }
+
+    await invalidateCatalogCache();
 
     return this.toUpdateResponse(updatedProduct);
   }

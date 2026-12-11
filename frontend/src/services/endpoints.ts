@@ -49,5 +49,12 @@ export const ENDPOINTS = {
 
   admin: {
     dashboard: "/admin/dashboard",
+    jobs: "/admin/jobs",
+  },
+
+  notifications: {
+    list: "/notifications",
+    read: (id: Id) => `/notifications/${id}/read`,
+    readAll: "/notifications/read-all",
   },
 } as const;

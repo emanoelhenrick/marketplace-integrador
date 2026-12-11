@@ -7,7 +7,7 @@ export const swaggerSpec = swaggerJsdoc({
       title: "Manoa Marketplace API",
       version: "1.0.0",
       description:
-        "API do marketplace Manoa (Projeto Origem) para o artesanato de Pernambuco: vitrine, catálogo, artesãos, carrinho, pedidos, avaliações, painel administrativo e recomendações. Rotas protegidas exigem o header `Authorization: Bearer <token>`, obtido em `POST /auth/login`.",
+        "API do marketplace Manoa (Projeto Origem) para o artesanato de Pernambuco: vitrine, catálogo, artesãos, carrinho, pedidos, avaliações, painel administrativo e recomendações. Rotas protegidas exigem o header `Authorization: Bearer <token>`, obtido em `POST /auth/login`.\n\n**Cache:** `GET /products`, `GET /products/{id}` e `GET /admin/dashboard` usam cache de leitura (Redis ou memória) e informam o resultado no header `X-Cache` (`HIT`, `MISS` ou `BYPASS`). Escritas em produtos, pedidos, avaliações e usuários invalidam o cache.\n\n**Assíncrono:** cada pedido criado ou mudança de status grava uma tarefa na fila `jobs` (na mesma transação). Um processador fora do ciclo da requisição gera as notificações de comprador e artesão, consultáveis em `GET /notifications`.",
     },
     servers: [
       {
@@ -25,6 +25,12 @@ export const swaggerSpec = swaggerJsdoc({
           type: "http",
           scheme: "bearer",
           bearerFormat: "JWT",
+        },
+      },
+      headers: {
+        XCache: {
+          description: "Resultado do cache de leitura: HIT (veio do cache), MISS (consultou o banco e gravou no cache) ou BYPASS (cache desligado ou indisponível).",
+          schema: { type: "string", enum: ["HIT", "MISS", "BYPASS"] },
         },
       },
       responses: {
@@ -70,6 +76,56 @@ export const swaggerSpec = swaggerJsdoc({
         },
       },
       schemas: {
+        Notification: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            type: { type: "string", example: "order.created" },
+            title: { type: "string", example: "Novo pedido #722759" },
+            message: { type: "string", example: "Camila Ferreira comprou 1 peça(s): 1x Casal de Noivos em Barro. Subtotal R$ 180,00." },
+            orderId: { type: "string", nullable: true },
+            read: { type: "boolean" },
+            createdAt: { type: "string", format: "date-time" },
+          },
+        },
+        NotificationFeed: {
+          type: "object",
+          properties: {
+            unreadCount: { type: "integer" },
+            items: { type: "array", items: { $ref: "#/components/schemas/Notification" } },
+          },
+        },
+        JobOverview: {
+          type: "object",
+          properties: {
+            cacheProvider: { type: "string", enum: ["redis", "memory", "disabled"] },
+            counts: {
+              type: "object",
+              properties: {
+                pending: { type: "integer" },
+                processing: { type: "integer" },
+                done: { type: "integer" },
+                failed: { type: "integer" },
+              },
+            },
+            recent: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "string" },
+                  type: { type: "string", example: "order.created" },
+                  payload: { type: "object", example: { orderId: "722759" } },
+                  status: { type: "string", enum: ["pending", "processing", "done", "failed"] },
+                  attempts: { type: "integer" },
+                  lastError: { type: "string", nullable: true },
+                  runAt: { type: "string", format: "date-time" },
+                  processedAt: { type: "string", format: "date-time", nullable: true },
+                },
+              },
+            },
+          },
+        },
         ErrorResponse: {
           type: "object",
           required: ["error"],
@@ -223,6 +279,10 @@ export const swaggerSpec = swaggerJsdoc({
       { name: "Avaliações" },
       { name: "Administração" },
       {
+        name: "Notificações",
+        description: "Notificações geradas de forma assíncrona pela fila de tarefas (pedido criado, mudança de status).",
+      },
+      {
         name: "Recomendações",
         description:
           "Integração com o recommendation-service (Render), que calcula sugestões por TF-IDF e similaridade de cosseno com Worker Threads.",
@@ -332,7 +392,7 @@ export const swaggerSpec = swaggerJsdoc({
             { name: "location", in: "query", schema: { type: "string", maxLength: 150 }, description: "Filtrar por município/localidade" },
           ],
           responses: {
-            200: { description: "Lista de produtos ativos", content: { "application/json": { schema: { type: "array", items: { $ref: "#/components/schemas/Product" } } } } },
+            200: { description: "Lista de produtos ativos", headers: { "X-Cache": { $ref: "#/components/headers/XCache" } }, content: { "application/json": { schema: { type: "array", items: { $ref: "#/components/schemas/Product" } } } } },
             400: { $ref: "#/components/responses/BadRequest" },
           },
         },
@@ -349,7 +409,7 @@ export const swaggerSpec = swaggerJsdoc({
           tags: ["Produtos"],
           summary: "Consultar detalhes do produto",
           parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
-          responses: { 200: { description: "Detalhes do produto" }, 404: { description: "Produto não encontrado" } },
+          responses: { 200: { description: "Detalhes do produto", headers: { "X-Cache": { $ref: "#/components/headers/XCache" } }, }, 404: { description: "Produto não encontrado" } },
         },
         put: {
           tags: ["Produtos"],
@@ -669,7 +729,61 @@ export const swaggerSpec = swaggerJsdoc({
             { name: "startDate", in: "query", schema: { type: "string", format: "date" } },
             { name: "endDate", in: "query", schema: { type: "string", format: "date" } },
           ],
-          responses: { 200: { description: "KPIs e produtos mais vendidos" }, 403: { description: "Somente administradores" } },
+          responses: { 200: { description: "KPIs e produtos mais vendidos", headers: { "X-Cache": { $ref: "#/components/headers/XCache" } }, }, 403: { description: "Somente administradores" } },
+        },
+      },
+      "/admin/jobs": {
+        get: {
+          tags: ["Administração"],
+          summary: "Acompanhar a fila de tarefas assíncronas",
+          description: "Contagem por status (pending, processing, done, failed), as 20 tarefas mais recentes e o provedor de cache em uso.",
+          security: [{ bearerAuth: [] }],
+          responses: {
+            200: { description: "Situação da fila", content: { "application/json": { schema: { $ref: "#/components/schemas/JobOverview" } } } },
+            401: { $ref: "#/components/responses/Unauthorized" },
+            403: { description: "Somente administradores" },
+          },
+        },
+      },
+      "/admin/jobs/process": {
+        post: {
+          tags: ["Administração"],
+          summary: "Processar a fila agora",
+          description: "Executa as tarefas pendentes, inclusive as reagendadas após falha. Útil na Vercel, onde não há worker contínuo.",
+          security: [{ bearerAuth: [] }],
+          responses: {
+            200: { description: "Resultado do processamento", content: { "application/json": { schema: { type: "object", properties: { processed: { type: "integer" }, failed: { type: "integer" } } } } } },
+            403: { description: "Somente administradores" },
+          },
+        },
+      },
+      "/notifications": {
+        get: {
+          tags: ["Notificações"],
+          summary: "Listar minhas notificações",
+          description: "As 20 notificações mais recentes do usuário logado e o total de não lidas.",
+          security: [{ bearerAuth: [] }],
+          responses: {
+            200: { description: "Notificações", content: { "application/json": { schema: { $ref: "#/components/schemas/NotificationFeed" } } } },
+            401: { $ref: "#/components/responses/Unauthorized" },
+          },
+        },
+      },
+      "/notifications/{id}/read": {
+        patch: {
+          tags: ["Notificações"],
+          summary: "Marcar notificação como lida",
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+          responses: { 200: { description: "Notificação marcada como lida" }, 404: { description: "Notificação não encontrada" } },
+        },
+      },
+      "/notifications/read-all": {
+        patch: {
+          tags: ["Notificações"],
+          summary: "Marcar todas como lidas",
+          security: [{ bearerAuth: [] }],
+          responses: { 200: { description: "Quantidade atualizada", content: { "application/json": { schema: { type: "object", properties: { updated: { type: "integer" } } } } } } },
         },
       },
     },
