@@ -1,4 +1,3 @@
-import { invalidateCatalogCache } from "../config/cache";
 import { NotFoundError } from "../errors/business-error";
 import { UserRepository } from "../repositories/user.repository";
 
@@ -15,11 +14,6 @@ export class UserService {
       throw new NotFoundError("Usuário não encontrado.");
     }
 
-    const updated = await this.userRepository.updateActive(id, active);
-
-    // Desativar um artesão tira os produtos dele da vitrine.
-    await invalidateCatalogCache();
-
-    return updated;
+    return this.userRepository.updateActive(id, active);
   }
 }

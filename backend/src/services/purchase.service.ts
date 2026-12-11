@@ -15,10 +15,6 @@ import { CartRepository } from "../repositories/cart.repository";
 import { TransactionRepository } from "../repositories/transaction.repository";
 import { finalizePurchaseSchema } from "../validators/purchase.validator";
 import { randomInt } from "crypto";
-import { JobRepository } from "../repositories/job.repository";
-import { JOB_TYPES, jobProcessor } from "./job-processor.service";
-import { invalidateCatalogCache } from "../config/cache";
-import { runInBackground } from "../utils/background";
 
 export class PurchaseService {
   constructor(
@@ -27,8 +23,7 @@ export class PurchaseService {
     private readonly orderItemRepository = new OrderItemRepository(),
     private readonly userRepository = new UserRepository(),
     private readonly cartRepository = new CartRepository(),
-    private readonly transactionRepository = new TransactionRepository(),
-    private readonly jobRepository = new JobRepository()
+    private readonly transactionRepository = new TransactionRepository()
   ) {}
 
   async finalizePurchase(
@@ -122,7 +117,7 @@ export class PurchaseService {
 
     const buyerUser = await this.userRepository.findById(buyer.id);
 
-    const response = await this.transactionRepository.execute(async (tx) => {
+    return this.transactionRepository.execute(async (tx) => {
       const itemsToPersist: Array<{ product: ProductEntity; quantity: number }> = [];
 
       for (const { product, quantity } of validatedProducts) {
@@ -207,10 +202,6 @@ export class PurchaseService {
         await this.cartRepository.deleteByUserId(buyer.id, tx);
       }
 
-      // Outbox: a tarefa nasce na MESMA transação do pedido. Se a compra for
-      // desfeita, a tarefa também é; se for confirmada, a notificação é garantida.
-      await this.jobRepository.enqueue(JOB_TYPES.orderCreated, { orderId: order.id }, tx);
-
       return this.toResponse({
         ...order,
         shippingAddress: input.shippingAddress ?? null,
@@ -222,15 +213,6 @@ export class PurchaseService {
         })),
       });
     });
-
-    // O estoque mudou: a vitrine em cache precisa ser recalculada.
-    await invalidateCatalogCache();
-
-    // As notificações são geradas fora do ciclo da requisição: o comprador
-    // recebe a confirmação sem esperar por elas.
-    runInBackground("processar fila de pedidos", () => jobProcessor.drain());
-
-    return response;
   }
 
   private toResponse(order: {

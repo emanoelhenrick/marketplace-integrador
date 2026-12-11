@@ -33,11 +33,7 @@ Configure `.env`:
 ```env
 PORT=3000
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/marketplace_integrador?schema=public"
-DIRECT_URL="postgresql://postgres:postgres@localhost:5432/marketplace_integrador?schema=public"
 JWT_SECRET="replace-with-a-long-random-secret"
-RECOMMENDATION_SERVICE_URL="http://localhost:4000"
-# Opcional: sem REDIS_URL o cache funciona em memória
-REDIS_URL="redis://localhost:6379"
 ```
 
 O `JWT_SECRET` é obrigatório.
@@ -69,13 +65,6 @@ Abrir o Prisma Studio:
 npm run prisma:studio
 ```
 
-## Testes
-
-```bash
-npm test                     # unitários: cache e notificações
-npm run verify:cache-async   # ponta a ponta: cache (X-Cache), compra, fila e notificações
-```
-
 ## Executar
 
 Desenvolvimento:
@@ -84,7 +73,7 @@ Desenvolvimento:
 npm run dev
 ```
 
-Build e execução em produção. O `build` também aplica as migrações pendentes (`prisma migrate deploy`), então precisa de acesso ao banco; para compilar sem banco, use `npm run build:no-migrate`:
+Build e execução em produção:
 
 ```bash
 npm run build

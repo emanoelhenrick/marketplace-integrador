@@ -1,4 +1,3 @@
-import { invalidateCatalogCache } from "../config/cache";
 import { CreateReviewDto } from "../dto/review.dto";
 import { BusinessError, ForbiddenError, NotFoundError } from "../errors/business-error";
 import { ProductRepository } from "../repositories/product.repository";
@@ -51,7 +50,7 @@ export class ReviewService {
       );
     }
 
-    const result = await this.transactionRepository.execute(async (tx) => {
+    return this.transactionRepository.execute(async (tx) => {
       const review = await this.reviewRepository.create(
         {
           rating,
@@ -73,11 +72,6 @@ export class ReviewService {
         averageRating: Number(average.toFixed(1)),
       };
     });
-
-    // A nota média do produto mudou: a vitrine e o detalhe precisam refletir.
-    await invalidateCatalogCache();
-
-    return result;
   }
 
   async listByProduct(productId: number) {
